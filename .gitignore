@@ -1,0 +1,22 @@
+# Python environment and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Secrets (OpenAI API key for the LLM stages)
+.env
+.env.*
+
+# Per-question run files are large and rebuilt by run_qasper_retrieval.py in a few minutes.
+# summary.md / summary.json stay tracked so results show up in the repo.
+results/**/*.run.jsonl
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
