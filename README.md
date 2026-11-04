@@ -2,33 +2,77 @@
 
 ## Setup
 
+Create and activate a virtual environment:
+
 ```bash
+# macOS / Linux
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+```
+
+```powershell
+# Windows PowerShell
 py -3.12 -m venv .venv
-.venv/Scripts/python -m pip install torch --index-url https://download.pytorch.org/whl/cu126
-.venv/Scripts/python -m pip install -r requirements.txt
+.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
 ```
-`ragsys/qasper.py` loads QASPER v0.3 from Hugging Face on first use and caches it in `~/.cache/huggingface` (no need to run it by itself)
 
-## Run
+The retrieval and proposition-generation scripts run on CPU; a CUDA-specific PyTorch install is optional and only relevant to supported NVIDIA GPU environments.
+
+`ragsys/qasper.py` loads QASPER v0.3 from Hugging Face on first use and caches it in `~/.cache/huggingface`. The MiniLM model used by dense retrieval is also downloaded and cached by its model library on first use. Neither cache is stored in `.venv`.
+
+## Baseline Retrieval
+
+With the virtual environment active:
 
 ```bash
-.venv/Scripts/python scripts/make_sample.py --split test --n 600 --seed 42
-.venv/Scripts/python scripts/run_qasper_retrieval.py --sample data/samples/qasper_test_600_seed42.json
-.venv/Scripts/python -m pytest -q tests
+python scripts/make_sample.py --split test --n 600 --seed 42
+python scripts/run_qasper_retrieval.py --sample data/samples/qasper_test_600_seed42.json
+python -m pytest -q tests
 ```
 
-`results/qasper_full_test/` holds the same run on all 1,451 test questions (`--n 1451`), for tighter confidence intervals.
+The runner compares BM25, MiniLM dense retrieval, and their reciprocal-rank-fusion hybrid. These baseline runs do not call a generative LLM.
 
-Results go to `results/qasper/`: `summary.md` (main table), `summary.json` (all metrics, by answer type, 95% CIs, timing), and one `<method>.run.jsonl` per method with the top-100 ranked paragraphs for every question.
+`results/qasper_full_test/` holds a run on all 1,451 test questions (`--n 1451`), for tighter confidence intervals. Results from the default run go to `results/qasper/`: `summary.md` (main table), `summary.json` (all metrics, by answer type, 95% confidence intervals, and timing), and one `<method>.run.jsonl` per method with the top-100 ranked paragraphs for every question.
+
+## Proposition Generation (LLM)
+
+The baseline retrieval runs do not call a generative LLM. This separate, opt-in step turns each paragraph from papers referenced in a QASPER sample into self-contained propositions and stores them in a resumable JSONL cache. It uses an OpenAI-compatible Chat Completions endpoint, such as a local Ollama server or a hosted provider; no endpoint is contacted until this script is run.
+
+For local Ollama, install/start Ollama, pull a chat model, and make sure its local server is running. For example:
+
+```bash
+# One-time model download; Ollama's app may start the server automatically.
+ollama pull qwen2.5-coder:7b
+
+# From the project root, with the Python virtual environment active:
+python scripts/generate_propositions.py \
+  --sample data/samples/qasper_test_600_seed42.json \
+  --base-url http://localhost:11434/v1 \
+  --model qwen2.5-coder:7b \
+  --max-new-paragraphs 5
+```
+
+`--max-new-paragraphs 5` limits this run to five *uncached* paragraphs. Remove that option to process all remaining paragraphs. The sample selects questions, then the script processes every paragraph from every paper referenced by those questions, so a 600-question sample can involve many thousands of paragraphs and model calls.
+
+The default cache path is `data/propositions/<sample>.<model>.jsonl`. Each completed paragraph is checkpointed immediately; reruns reuse records only when source text, paper title, section, model name, and prompt version match. Each record includes paper/paragraph IDs, the source text and hashes, generated propositions, model name, prompt version, and generation timestamp. Generated caches are ignored by Git. A cache from one model is not reused for another.
+
+The client requests JSON output. Use an endpoint/model that supports OpenAI-compatible Chat Completions and JSON mode. For a hosted endpoint, pass its API base URL and model name and set `LLM_API_KEY` in the shell environment before running. The key is not written to the cache. Paragraph text is sent to the endpoint you explicitly configure, so check that service's data handling and costs before processing a full sample. API errors or invalid model output stop the run; completed paragraphs remain cached. A Hugging Face unauthenticated-request warning is from dataset loading and is separate from the local Ollama call.
+
+This stage only creates the proposition cache. The existing retrieval runner still indexes and evaluates original paragraphs; proposition indexing/search, query canonicalization, answer generation, and retrieval-loop behavior have not yet been implemented.
 
 ## File Structure
 
 | File | Description |
 |---|---|
-| `ragsys/qasper.py` | Loads QASPER from Hugging Face and formats into papers, paragraph chunks, and questions; maps gold evidence strings to paragraph ids |
-| `ragsys/text.py` | Standard BM25 tokenizer |
+| `ragsys/qasper.py` | Loads QASPER from Hugging Face and formats it into papers, paragraph chunks, and questions; maps gold evidence strings to paragraph IDs |
+| `ragsys/text.py` | Shared tokenizer for sparse retrieval |
+| `ragsys/propositions.py` | OpenAI-compatible chat client and resumable paragraph-proposition cache |
 | `ragsys/retrievers.py` | BM25, dense retriever (MiniLM + FAISS), and RRF hybrid |
-| `ragsys/metrics.py` | Recall@k, Hit@k, Precision@k, MRR, nDCG@k, each maxed over annotators, with 95% CIs |
+| `ragsys/metrics.py` | Recall@k, Hit@k, Precision@k, MRR, and nDCG@k, maxed over annotators, with 95% confidence intervals |
 | `scripts/make_sample.py` | Makes the fixed stratified evaluation sample |
-| `scripts/run_qasper_retrieval.py` | Runs methods on the sample and writes run files and summaries |
-
+| `scripts/generate_propositions.py` | Generates and caches propositions for papers in a QASPER sample |
+| `scripts/run_qasper_retrieval.py` | Runs baseline retrieval methods on the sample and writes run files and summaries |

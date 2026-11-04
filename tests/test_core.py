@@ -1,3 +1,4 @@
+import json
 import math
 import sys
 from collections import Counter
@@ -8,6 +9,8 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from ragsys.metrics import hit_at_k, ndcg_at_k, precision_at_k, question_metrics, recall_at_k, reciprocal_rank
+from ragsys.propositions import OpenAICompatibleGenerator, generate_for_papers, load_proposition_cache
+from ragsys.qasper import Paper, Paragraph
 from ragsys.retrievers import BM25, HybridRRF
 from ragsys.text import tokenize
 
@@ -95,3 +98,120 @@ def test_rrf_fuses_ranks():
 def test_rrf_depth_limits_contributions():
     rrf = HybridRRF([FixedRanking([0, 1, 2]), FixedRanking([2, 1, 0])], depth=1)
     assert [d for d, _ in rrf.search("q", 5)] == [0, 2]
+
+
+class FixedPropositionGenerator:
+    def __init__(self):
+        self.calls = []
+
+    def generate(self, title, section, paragraph):
+        self.calls.append((title, section, paragraph))
+        return [f"Claim from: {paragraph}"]
+
+
+def test_proposition_generation_caches_and_resumes(tmp_path):
+    paper = Paper(
+        "paper-1",
+        "A title",
+        "",
+        [Paragraph(i, "Methods", f"Paragraph {i}") for i in range(3)],
+    )
+    output = tmp_path / "propositions.jsonl"
+    generator = FixedPropositionGenerator()
+
+    first = generate_for_papers([paper], generator, "test-model", output, max_new_paragraphs=1)
+    assert first == {"paragraphs_total": 3, "cache_hits": 0, "generated": 1, "pending": 2}
+    assert len(generator.calls) == 1
+
+    second = generate_for_papers([paper], generator, "test-model", output, max_new_paragraphs=1)
+    assert second == {"paragraphs_total": 3, "cache_hits": 1, "generated": 1, "pending": 1}
+    assert len(generator.calls) == 2
+
+    final = generate_for_papers([paper], generator, "test-model", output)
+    assert final == {"paragraphs_total": 3, "cache_hits": 2, "generated": 1, "pending": 0}
+    assert len(generator.calls) == 3
+
+    records = load_proposition_cache(output)
+    assert len(records) == 3
+    assert {record["pid"] for record in records.values()} == {0, 1, 2}
+    assert all(record["source_text"] == f"Paragraph {record['pid']}" for record in records.values())
+
+
+def test_proposition_cache_invalidates_changed_source_and_model(tmp_path):
+    paper = Paper("paper-1", "A title", "", [Paragraph(0, "Methods", "Original paragraph")])
+    output = tmp_path / "propositions.jsonl"
+    generator = FixedPropositionGenerator()
+
+    generate_for_papers([paper], generator, "model-a", output)
+    generate_for_papers([paper], generator, "model-b", output)
+    paper.paragraphs[0].text = "Changed paragraph"
+    generate_for_papers([paper], generator, "model-b", output)
+
+    assert len(generator.calls) == 3
+    records = load_proposition_cache(output)
+    assert len(records) == 3
+    assert {record["model"] for record in records.values()} == {"model-a", "model-b"}
+
+
+def test_openai_compatible_generator_uses_chat_api_and_parses_json(monkeypatch):
+    captured = {}
+
+    class Response:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def read(self):
+            return json.dumps(
+                {"choices": [{"message": {"content": '{"propositions": ["A self-contained claim."]}'}}]}
+            ).encode("utf-8")
+
+    def fake_urlopen(request, timeout):
+        captured["url"] = request.full_url
+        captured["headers"] = request.headers
+        captured["body"] = json.loads(request.data)
+        captured["timeout"] = timeout
+        return Response()
+
+    monkeypatch.setattr("ragsys.propositions.urlopen", fake_urlopen)
+    generator = OpenAICompatibleGenerator(
+        "http://localhost:11434/v1/", "local-model", api_key="test-key", timeout=15
+    )
+
+    result = generator.generate("Paper title", "Methods", "Original paragraph")
+
+    assert result == ["A self-contained claim."]
+    assert captured["url"] == "http://localhost:11434/v1/chat/completions"
+    assert captured["headers"]["Authorization"] == "Bearer test-key"
+    assert captured["body"]["model"] == "local-model"
+    assert captured["body"]["temperature"] == 0
+    assert captured["body"]["response_format"] == {"type": "json_object"}
+    assert captured["timeout"] == 15
+    assert "Original paragraph" in captured["body"]["messages"][1]["content"]
+
+
+def test_openai_compatible_generator_reports_empty_response(monkeypatch):
+    class Response:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def read(self):
+            return json.dumps(
+                {"choices": [{"message": {"content": ""}, "finish_reason": "stop"}]}
+            ).encode("utf-8")
+
+    monkeypatch.setattr("ragsys.propositions.urlopen", lambda request, timeout: Response())
+    generator = OpenAICompatibleGenerator("http://localhost:11434/v1", "local-model")
+
+    try:
+        generator.generate("Paper title", "Methods", "Original paragraph")
+    except ValueError as exc:
+        assert "empty message content" in str(exc)
+        assert "finish_reason=stop" in str(exc)
+    else:
+        raise AssertionError("Expected empty model output to raise a clear error")

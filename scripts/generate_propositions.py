@@ -1,0 +1,72 @@
+"""Generate and cache propositions for the papers referenced by a QASPER sample."""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from ragsys.propositions import OpenAICompatibleGenerator, api_key_from_environment, generate_for_papers  # noqa: E402
+from ragsys.qasper import load_split  # noqa: E402
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument(
+        "--sample",
+        default=ROOT / "data" / "samples" / "qasper_test_600_seed42.json",
+        help="QASPER sample; all paragraphs from its referenced papers are processed",
+    )
+    ap.add_argument("--base-url", required=True, help="OpenAI-compatible API base URL, e.g. http://localhost:11434/v1")
+    ap.add_argument("--model", required=True, help="Model name accepted by the selected API")
+    ap.add_argument("--out", default=None, help="JSONL cache path")
+    ap.add_argument(
+        "--max-new-paragraphs",
+        type=int,
+        default=None,
+        help="generate at most this many uncached paragraphs (useful for a small test run)",
+    )
+    args = ap.parse_args()
+
+    sample_path = Path(args.sample)
+    sample = json.loads(sample_path.read_text(encoding="utf-8"))
+    split = sample["split"]
+    data = load_split(split)
+    questions_by_id = data.by_qid()
+    try:
+        paper_ids = {questions_by_id[item["qid"]].paper_id for item in sample["questions"]}
+    except KeyError as exc:
+        raise ValueError(f"sample contains a question id not found in QASPER {split}: {exc.args[0]}") from exc
+    papers = [data.papers[paper_id] for paper_id in paper_ids]
+
+    safe_model = re.sub(r"[^A-Za-z0-9._-]+", "-", args.model).strip("-") or "model"
+    output_path = Path(args.out) if args.out else ROOT / "data" / "propositions" / f"{sample_path.stem}.{safe_model}.jsonl"
+    generator = OpenAICompatibleGenerator(
+        base_url=args.base_url,
+        model=args.model,
+        api_key=api_key_from_environment(),
+    )
+    print(f"Generating propositions for {len(papers)} papers using model {args.model!r}.")
+    print(f"API endpoint: {generator.url}")
+    print(f"Persistent cache: {output_path}")
+    stats = generate_for_papers(
+        papers,
+        generator,
+        args.model,
+        output_path,
+        max_new_paragraphs=args.max_new_paragraphs,
+    )
+    print(
+        f"paragraphs: {stats['paragraphs_total']} total, {stats['cache_hits']} cached, "
+        f"{stats['generated']} generated, {stats['pending']} pending"
+    )
+    if stats["pending"]:
+        print("Run the same command again to continue; completed paragraphs are cached.")
+
+
+if __name__ == "__main__":
+    main()

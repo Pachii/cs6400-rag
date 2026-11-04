@@ -14,6 +14,9 @@ __pycache__/
 # summary.md / summary.json stay tracked so results show up in the repo.
 results/**/*.run.jsonl
 
+# Generated LLM outputs can be large and may contain benchmark text.
+data/propositions/
+
 # Editors and OS
 .vscode/
 .idea/
