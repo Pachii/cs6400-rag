@@ -109,6 +109,57 @@ class OpenAICompatibleGenerator:
             raise ValueError('LLM response JSON must contain a "propositions" field')
         return _validate_propositions(result["propositions"])
 
+    def canonicalize_question(self, title: str, question: str) -> str:
+        system = (
+            "Rewrite a research-paper question as a concise, self-contained canonical retrieval query. "
+            "Preserve the exact information need, entities, relations, constraints, and uncertainty in the "
+            "question. Resolve references using only the supplied paper title when the referent is clear. "
+            "Do not answer the question, add facts, broaden or narrow its scope, or turn it into keywords. "
+            'Return only a JSON object with this shape: {"canonical_question": "..."}.'
+        )
+        user = f"Paper title: {title}\nOriginal question:\n<question>\n{question}\n</question>"
+        body = json.dumps(
+            {
+                "model": self.model,
+                "temperature": 0,
+                "response_format": {"type": "json_object"},
+                "messages": [
+                    {"role": "system", "content": system},
+                    {"role": "user", "content": user},
+                ],
+            }
+        ).encode("utf-8")
+        headers = {"Content-Type": "application/json"}
+        if self.api_key:
+            headers["Authorization"] = "Bearer " + self.api_key
+        request = Request(self.url, data=body, headers=headers, method="POST")
+        try:
+            with urlopen(request, timeout=self.timeout) as response:
+                payload = json.loads(response.read().decode("utf-8"))
+        except HTTPError as exc:
+            detail = exc.read().decode("utf-8", errors="replace")[:1000]
+            raise RuntimeError(f"LLM API returned HTTP {exc.code}: {detail}") from exc
+
+        try:
+            content = payload["choices"][0]["message"]["content"]
+        except (KeyError, IndexError, TypeError) as exc:
+            raise ValueError("LLM API response is missing choices[0].message.content") from exc
+        if not isinstance(content, str) or not content.strip():
+            choice = payload["choices"][0]
+            finish_reason = choice.get("finish_reason")
+            suffix = f" (finish_reason={finish_reason})" if finish_reason else ""
+            raise ValueError(f"LLM API returned empty question-canonicalization content{suffix}")
+        try:
+            result = json.loads(content)
+        except json.JSONDecodeError as exc:
+            raise ValueError("LLM response content is not valid JSON") from exc
+        if not isinstance(result, dict):
+            raise ValueError("LLM response JSON must be an object")
+        canonical_question = result.get("canonical_question")
+        if not isinstance(canonical_question, str) or not canonical_question.strip():
+            raise ValueError('LLM response JSON must contain a non-empty "canonical_question" string')
+        return canonical_question.strip()
+
 
 def _validate_propositions(value: object) -> list[str]:
     if not isinstance(value, list) or not value:

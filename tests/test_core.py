@@ -16,7 +16,11 @@ from ragsys.propositions import (
     load_proposition_cache,
     load_propositions_for_papers,
 )
-from ragsys.qasper import Paper, Paragraph
+from ragsys.qasper import Paper, Paragraph, Question
+from ragsys.query_canonicalization import (
+    canonicalize_questions,
+    load_canonical_questions,
+)
 from ragsys.retrievers import BM25, HybridRRF
 from ragsys.text import tokenize
 
@@ -115,6 +119,15 @@ class FixedPropositionGenerator:
         return [f"Claim from: {paragraph}"]
 
 
+class FixedQuestionCanonicalizer:
+    def __init__(self):
+        self.calls = []
+
+    def canonicalize_question(self, title, question):
+        self.calls.append((title, question))
+        return f"Canonical retrieval query: {question}"
+
+
 def test_proposition_generation_caches_and_resumes(tmp_path):
     paper = Paper(
         "paper-1",
@@ -210,6 +223,67 @@ def test_proposition_search_deduplicates_parent_paragraphs_in_rank_order():
     assert result == [(0, 0.0), (1, 0.0)]
 
 
+def test_query_canonicalization_cache_generates_once_and_reloads(tmp_path):
+    paper = Paper("paper-1", "A title", "", [Paragraph(0, "Intro", "Paper text")])
+    questions = [
+        Question("q1", "paper-1", "What method was used?", []),
+        Question("q2", "paper-1", "What data was used?", []),
+    ]
+    cache_path = tmp_path / "canonical-queries.jsonl"
+    canonicalizer = FixedQuestionCanonicalizer()
+
+    first = canonicalize_questions(
+        questions, {"paper-1": paper}, canonicalizer, "test-model", cache_path
+    )
+    second = canonicalize_questions(
+        questions, {"paper-1": paper}, canonicalizer, "test-model", cache_path
+    )
+
+    assert first == {"questions_total": 2, "cache_hits": 0, "generated": 2}
+    assert second == {"questions_total": 2, "cache_hits": 2, "generated": 0}
+    assert len(canonicalizer.calls) == 2
+    assert load_canonical_questions(cache_path, questions, {"paper-1": paper}, "test-model") == {
+        "q1": "Canonical retrieval query: What method was used?",
+        "q2": "Canonical retrieval query: What data was used?",
+    }
+
+
+def test_query_canonicalization_cache_requires_complete_question_coverage(tmp_path):
+    paper = Paper("paper-1", "A title", "", [Paragraph(0, "Intro", "Paper text")])
+    questions = [
+        Question("q1", "paper-1", "What method was used?", []),
+        Question("q2", "paper-1", "What data was used?", []),
+    ]
+    cache_path = tmp_path / "canonical-queries.jsonl"
+    canonicalize_questions(
+        questions[:1], {"paper-1": paper}, FixedQuestionCanonicalizer(), "test-model", cache_path
+    )
+
+    try:
+        load_canonical_questions(cache_path, questions, {"paper-1": paper}, "test-model")
+    except ValueError as exc:
+        assert "1 questions missing" in str(exc)
+        assert "q2" in str(exc)
+    else:
+        raise AssertionError("Expected incomplete query cache to fail")
+
+
+def test_query_canonicalization_invalidates_changed_question(tmp_path):
+    paper = Paper("paper-1", "A title", "", [Paragraph(0, "Intro", "Paper text")])
+    question = Question("q1", "paper-1", "Original question?", [])
+    cache_path = tmp_path / "canonical-queries.jsonl"
+    canonicalizer = FixedQuestionCanonicalizer()
+    canonicalize_questions([question], {"paper-1": paper}, canonicalizer, "test-model", cache_path)
+
+    question.question = "Changed question?"
+    canonicalize_questions([question], {"paper-1": paper}, canonicalizer, "test-model", cache_path)
+
+    assert len(canonicalizer.calls) == 2
+    assert load_canonical_questions(cache_path, [question], {"paper-1": paper}, "test-model") == {
+        "q1": "Canonical retrieval query: Changed question?"
+    }
+
+
 def test_openai_compatible_generator_uses_chat_api_and_parses_json(monkeypatch):
     captured = {}
 
@@ -272,3 +346,44 @@ def test_openai_compatible_generator_reports_empty_response(monkeypatch):
         assert "finish_reason=stop" in str(exc)
     else:
         raise AssertionError("Expected empty model output to raise a clear error")
+
+
+def test_openai_compatible_canonicalizer_requests_canonical_query(monkeypatch):
+    captured = {}
+
+    class Response:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def read(self):
+            return json.dumps(
+                {
+                    "choices": [
+                        {
+                            "message": {
+                                "content": '{"canonical_question": "Which method does the paper use?"}'
+                            }
+                        }
+                    ]
+                }
+            ).encode("utf-8")
+
+    def fake_urlopen(request, timeout):
+        captured["body"] = json.loads(request.data)
+        captured["timeout"] = timeout
+        captured["authorization"] = request.get_header("Authorization")
+        return Response()
+
+    monkeypatch.setattr("ragsys.propositions.urlopen", fake_urlopen)
+    client = OpenAICompatibleGenerator("http://localhost:11434/v1", "local-model", api_key="test-key")
+
+    canonical = client.canonicalize_question("A paper", "Which method does it use?")
+
+    assert canonical == "Which method does the paper use?"
+    assert captured["body"]["response_format"] == {"type": "json_object"}
+    assert "Do not answer the question" in captured["body"]["messages"][0]["content"]
+    assert "Which method does it use?" in captured["body"]["messages"][1]["content"]
+    assert captured["authorization"] == "Bearer test-key"

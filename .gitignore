@@ -16,6 +16,7 @@ results/**/*.run.jsonl
 
 # Generated LLM outputs can be large and may contain benchmark text.
 data/propositions/
+data/query_canonicalizations/
 
 # Editors and OS
 .vscode/

@@ -62,7 +62,7 @@ The default cache path is `data/propositions/<sample>.<model>.jsonl`. Each compl
 
 The client requests JSON output. Use an endpoint/model that supports OpenAI-compatible Chat Completions and JSON mode. For a hosted endpoint, pass its API base URL and model name and set `LLM_API_KEY` in the shell environment before running. The key is not written to the cache. Paragraph text is sent to the endpoint you explicitly configure, so check that service's data handling and costs before processing a full sample. API errors or invalid model output stop the run; completed paragraphs remain cached. A Hugging Face unauthenticated-request warning is from dataset loading and is separate from the local Ollama call.
 
-The baseline retrieval runner continues to index original paragraphs. A separate comparison runner is available below for proposition indexing and paragraph-level evaluation. Query canonicalization, answer generation, and retrieval-loop behavior have not yet been implemented.
+The baseline retrieval runner continues to index original paragraphs. A separate comparison runner is available below for proposition indexing and paragraph-level evaluation. Answer generation and retrieval-loop behavior have not yet been implemented.
 
 ## Proposition Retrieval Smoke Test
 
@@ -108,7 +108,44 @@ python scripts/run_qasper_proposition_retrieval.py \
   --out-dir results/qasper_proposition_smoke
 ```
 
-For the full comparison, omit `--paper-id` after generating complete cache coverage for all evaluated papers, and use `--methods bm25 dense hybrid`. The runner maps ranked propositions back to unique parent paragraphs before computing the same QASPER evidence metrics. It writes paired paragraph/proposition run files and summaries to `--out-dir`. Query canonicalization and answer generation are not part of this experiment yet.
+For the full comparison, omit `--paper-id` after generating complete cache coverage for all evaluated papers, and use `--methods bm25 dense hybrid`. The runner maps ranked propositions back to unique parent paragraphs before computing the same QASPER evidence metrics. It writes paired paragraph/proposition run files and summaries to `--out-dir`.
+
+## Query Canonicalization
+
+The proposal applies a shared canonical style to both document propositions and questions. The canonicalizer rewrites a question into a concise, self-contained retrieval query while preserving its information need; it must not answer the question or introduce facts. Canonical queries are cached per question, source question/title, model, and prompt version.
+
+Generate canonical queries for every question in the same sample using the same model endpoint:
+
+```bash
+python scripts/canonicalize_qasper_queries.py \
+  --sample data/samples/qasper_test_600_seed42.json \
+  --base-url http://localhost:11434/v1 \
+  --model qwen2.5-coder:7b
+```
+
+By default, the query cache is written to `data/query_canonicalizations/<sample>.<model>.jsonl`, which is ignored by Git. Each query is checkpointed so an interrupted run can resume.
+
+For a one-paper smoke test, pass `--paper-id <paper-id>`; its cache filename includes that paper ID. The comparison runner can use the same `--paper-id` to evaluate just that paper.
+
+Pass that cache to the proposition comparison runner to evaluate four paired variants on the same questions and evidence labels:
+
+1. Original paragraphs + original questions (baseline)
+2. Propositions + original questions (document proposition effect)
+3. Original paragraphs + canonicalized questions (query rewrite effect)
+4. Propositions + canonicalized questions (combined approach)
+
+```bash
+python scripts/run_qasper_proposition_retrieval.py \
+  --sample data/samples/qasper_test_600_seed42.json \
+  --cache data/propositions/qasper_test_600_seed42.qwen2.5-coder-7b.jsonl \
+  --model qwen2.5-coder:7b \
+  --query-cache data/query_canonicalizations/qasper_test_600_seed42.qwen2.5-coder-7b.jsonl \
+  --query-model qwen2.5-coder:7b \
+  --methods bm25 dense hybrid \
+  --out-dir results/qasper_canonicalized
+```
+
+Both caches must fully cover the evaluation set. Use the dev split/sample while changing prompts or tuning, then reserve the test split for final comparison. This stage evaluates retrieval only; generating answers and adding the proposal's iterative retrieval loop remain future work.
 
 ## File Structure
 
@@ -118,9 +155,11 @@ For the full comparison, omit `--paper-id` after generating complete cache cover
 | `ragsys/text.py` | Shared tokenizer for sparse retrieval |
 | `ragsys/propositions.py` | OpenAI-compatible chat client and resumable paragraph-proposition cache |
 | `ragsys/proposition_retrieval.py` | Proposition corpus and paragraph-level ranking deduplication |
+| `ragsys/query_canonicalization.py` | Canonical query generation cache and validation |
 | `ragsys/retrievers.py` | BM25, dense retriever (MiniLM + FAISS), and RRF hybrid |
 | `ragsys/metrics.py` | Recall@k, Hit@k, Precision@k, MRR, and nDCG@k, maxed over annotators, with 95% confidence intervals |
 | `scripts/make_sample.py` | Makes the fixed stratified evaluation sample |
 | `scripts/generate_propositions.py` | Generates and caches propositions for papers in a QASPER sample |
+| `scripts/canonicalize_qasper_queries.py` | Generates and caches canonical versions of QASPER questions |
 | `scripts/run_qasper_retrieval.py` | Runs baseline retrieval methods on the sample and writes run files and summaries |
 | `scripts/run_qasper_proposition_retrieval.py` | Compares original-paragraph and proposition retrieval on matching QASPER questions |
