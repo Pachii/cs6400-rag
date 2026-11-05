@@ -147,6 +147,24 @@ python scripts/run_qasper_proposition_retrieval.py \
 
 Both caches must fully cover the evaluation set. Use the dev split/sample while changing prompts or tuning, then reserve the test split for final comparison. This stage evaluates retrieval only; generating answers and adding the proposal's iterative retrieval loop remain future work.
 
+## Answer Generation (MVP)
+
+After a retrieval run, `scripts/run_qasper_answer_generation.py` passes the top-k original paragraphs for each question to an explicitly configured OpenAI-compatible endpoint. It asks for an answer grounded only in those passages, uses `Unanswerable` when no passages support an answer, caches completed answers for resuming, and reports normalized Exact Match and token F1 (each maxed over QASPER annotators). Questions without mapped text evidence in the retrieval run are still included with no retrieved context.
+
+For example, using the paragraph + original-question BM25 run from the four-way comparison:
+
+```bash
+python scripts/run_qasper_answer_generation.py \
+  --sample data/samples/qasper_test_100_seed42.json \
+  --retrieval-run results/qasper_proposition_test_100/paragraph-original-bm25.run.jsonl \
+  --base-url http://localhost:11434/v1 \
+  --model qwen2.5-coder:7b \
+  --top-k 5 \
+  --out-dir results/qasper_answers_bm25
+```
+
+Use the same sample, prompt version, model, and top-k across compared retrieval variants. The default answer cache is local under `data/answers/` and ignored by Git. This script evaluates one retrieved context per question; the proposal's iterative retrieval loop is not implemented here.
+
 ## File Structure
 
 | File | Description |
@@ -163,3 +181,4 @@ Both caches must fully cover the evaluation set. Use the dev split/sample while 
 | `scripts/canonicalize_qasper_queries.py` | Generates and caches canonical versions of QASPER questions |
 | `scripts/run_qasper_retrieval.py` | Runs baseline retrieval methods on the sample and writes run files and summaries |
 | `scripts/run_qasper_proposition_retrieval.py` | Compares original-paragraph and proposition retrieval on matching QASPER questions |
+| `scripts/run_qasper_answer_generation.py` | Generates grounded answers from a saved retrieval run and reports Exact Match and token F1 |
