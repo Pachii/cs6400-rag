@@ -9,7 +9,13 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from ragsys.metrics import hit_at_k, ndcg_at_k, precision_at_k, question_metrics, recall_at_k, reciprocal_rank
-from ragsys.propositions import OpenAICompatibleGenerator, generate_for_papers, load_proposition_cache
+from ragsys.proposition_retrieval import PropositionCorpus, search_paragraphs
+from ragsys.propositions import (
+    OpenAICompatibleGenerator,
+    generate_for_papers,
+    load_proposition_cache,
+    load_propositions_for_papers,
+)
 from ragsys.qasper import Paper, Paragraph
 from ragsys.retrievers import BM25, HybridRRF
 from ragsys.text import tokenize
@@ -151,6 +157,57 @@ def test_proposition_cache_invalidates_changed_source_and_model(tmp_path):
     records = load_proposition_cache(output)
     assert len(records) == 3
     assert {record["model"] for record in records.values()} == {"model-a", "model-b"}
+
+
+def test_complete_proposition_cache_loads_for_paper(tmp_path):
+    paper = Paper(
+        "paper-1",
+        "A title",
+        "",
+        [Paragraph(0, "Intro", "First paragraph"), Paragraph(1, "Methods", "Second paragraph")],
+    )
+    output = tmp_path / "propositions.jsonl"
+    generate_for_papers([paper], FixedPropositionGenerator(), "test-model", output)
+
+    propositions = load_propositions_for_papers(output, [paper], "test-model")
+
+    assert propositions == {
+        ("paper-1", 0): ["Claim from: First paragraph"],
+        ("paper-1", 1): ["Claim from: Second paragraph"],
+    }
+
+
+def test_incomplete_proposition_cache_fails_with_missing_ids(tmp_path):
+    paper = Paper(
+        "paper-1",
+        "A title",
+        "",
+        [Paragraph(0, "Intro", "First paragraph"), Paragraph(1, "Methods", "Second paragraph")],
+    )
+    output = tmp_path / "propositions.jsonl"
+    generate_for_papers([paper], FixedPropositionGenerator(), "test-model", output, max_new_paragraphs=1)
+
+    try:
+        load_propositions_for_papers(output, [paper], "test-model")
+    except ValueError as exc:
+        assert "1 paragraphs missing" in str(exc)
+        assert "paper-1:1" in str(exc)
+    else:
+        raise AssertionError("Expected incomplete proposition cache to fail")
+
+
+def test_proposition_search_deduplicates_parent_paragraphs_in_rank_order():
+    paper = Paper("paper-1", "A title", "", [Paragraph(0, "Intro", "Original paragraph")])
+    corpus = PropositionCorpus(
+        texts=["proposition 0a", "proposition 0b", "proposition 1"],
+        paragraph_ids=[0, 0, 1],
+    )
+    ranking = FixedRanking([1, 0, 2])
+    ranking.name = "fixed"
+
+    result = search_paragraphs(ranking, corpus, "question", depth=2)
+
+    assert result == [(0, 0.0), (1, 0.0)]
 
 
 def test_openai_compatible_generator_uses_chat_api_and_parses_json(monkeypatch):

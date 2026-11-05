@@ -25,6 +25,11 @@ def main() -> None:
     ap.add_argument("--model", required=True, help="Model name accepted by the selected API")
     ap.add_argument("--out", default=None, help="JSONL cache path")
     ap.add_argument(
+        "--paper-id",
+        default=None,
+        help="process only this paper ID (it must be referenced by the selected sample)",
+    )
+    ap.add_argument(
         "--max-new-paragraphs",
         type=int,
         default=None,
@@ -41,7 +46,10 @@ def main() -> None:
         paper_ids = {questions_by_id[item["qid"]].paper_id for item in sample["questions"]}
     except KeyError as exc:
         raise ValueError(f"sample contains a question id not found in QASPER {split}: {exc.args[0]}") from exc
-    papers = [data.papers[paper_id] for paper_id in paper_ids]
+    if args.paper_id and args.paper_id not in paper_ids:
+        raise ValueError(f"paper id {args.paper_id!r} is not referenced by sample {sample_path}")
+    selected_paper_ids = [args.paper_id] if args.paper_id else sorted(paper_ids)
+    papers = [data.papers[paper_id] for paper_id in selected_paper_ids]
 
     safe_model = re.sub(r"[^A-Za-z0-9._-]+", "-", args.model).strip("-") or "model"
     output_path = Path(args.out) if args.out else ROOT / "data" / "propositions" / f"{sample_path.stem}.{safe_model}.jsonl"

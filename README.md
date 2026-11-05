@@ -62,7 +62,53 @@ The default cache path is `data/propositions/<sample>.<model>.jsonl`. Each compl
 
 The client requests JSON output. Use an endpoint/model that supports OpenAI-compatible Chat Completions and JSON mode. For a hosted endpoint, pass its API base URL and model name and set `LLM_API_KEY` in the shell environment before running. The key is not written to the cache. Paragraph text is sent to the endpoint you explicitly configure, so check that service's data handling and costs before processing a full sample. API errors or invalid model output stop the run; completed paragraphs remain cached. A Hugging Face unauthenticated-request warning is from dataset loading and is separate from the local Ollama call.
 
-This stage only creates the proposition cache. The existing retrieval runner still indexes and evaluates original paragraphs; proposition indexing/search, query canonicalization, answer generation, and retrieval-loop behavior have not yet been implemented.
+The baseline retrieval runner continues to index original paragraphs. A separate comparison runner is available below for proposition indexing and paragraph-level evaluation. Query canonicalization, answer generation, and retrieval-loop behavior have not yet been implemented.
+
+## Proposition Retrieval Smoke Test
+
+The proposition cache must contain generated propositions for **every paragraph** in each evaluated paper. The retrieval runner fails with the missing paper/paragraph IDs if coverage is incomplete; it never silently treats missing propositions as non-relevant.
+
+To try the pipeline before generating the full sample, choose one paper referenced by the sample with this command:
+
+```bash
+python - <<'PY'
+import json
+from pathlib import Path
+from ragsys.qasper import load_split
+
+sample_path = Path("data/samples/qasper_test_600_seed42.json")
+sample = json.loads(sample_path.read_text(encoding="utf-8"))
+data = load_split(sample["split"])
+by_qid = data.by_qid()
+paper_ids = sorted({by_qid[item["qid"]].paper_id for item in sample["questions"]})
+for paper_id in sorted(paper_ids, key=lambda pid: (len(data.papers[pid].paragraphs), pid)):
+    print(paper_id, len(data.papers[paper_id].paragraphs))
+PY
+```
+
+Generate all paragraphs for one listed paper (replace `<paper-id>` with its ID):
+
+```bash
+python scripts/generate_propositions.py \
+  --sample data/samples/qasper_test_600_seed42.json \
+  --paper-id <paper-id> \
+  --base-url http://localhost:11434/v1 \
+  --model qwen2.5-coder:7b
+```
+
+Then compare BM25 paragraph retrieval with BM25 proposition retrieval on that paper's questions:
+
+```bash
+python scripts/run_qasper_proposition_retrieval.py \
+  --sample data/samples/qasper_test_600_seed42.json \
+  --paper-id <paper-id> \
+  --cache data/propositions/qasper_test_600_seed42.qwen2.5-coder-7b.jsonl \
+  --model qwen2.5-coder:7b \
+  --methods bm25 \
+  --out-dir results/qasper_proposition_smoke
+```
+
+For the full comparison, omit `--paper-id` after generating complete cache coverage for all evaluated papers, and use `--methods bm25 dense hybrid`. The runner maps ranked propositions back to unique parent paragraphs before computing the same QASPER evidence metrics. It writes paired paragraph/proposition run files and summaries to `--out-dir`. Query canonicalization and answer generation are not part of this experiment yet.
 
 ## File Structure
 
@@ -71,8 +117,10 @@ This stage only creates the proposition cache. The existing retrieval runner sti
 | `ragsys/qasper.py` | Loads QASPER from Hugging Face and formats it into papers, paragraph chunks, and questions; maps gold evidence strings to paragraph IDs |
 | `ragsys/text.py` | Shared tokenizer for sparse retrieval |
 | `ragsys/propositions.py` | OpenAI-compatible chat client and resumable paragraph-proposition cache |
+| `ragsys/proposition_retrieval.py` | Proposition corpus and paragraph-level ranking deduplication |
 | `ragsys/retrievers.py` | BM25, dense retriever (MiniLM + FAISS), and RRF hybrid |
 | `ragsys/metrics.py` | Recall@k, Hit@k, Precision@k, MRR, and nDCG@k, maxed over annotators, with 95% confidence intervals |
 | `scripts/make_sample.py` | Makes the fixed stratified evaluation sample |
 | `scripts/generate_propositions.py` | Generates and caches propositions for papers in a QASPER sample |
 | `scripts/run_qasper_retrieval.py` | Runs baseline retrieval methods on the sample and writes run files and summaries |
+| `scripts/run_qasper_proposition_retrieval.py` | Compares original-paragraph and proposition retrieval on matching QASPER questions |

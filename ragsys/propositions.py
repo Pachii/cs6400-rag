@@ -179,6 +179,37 @@ def load_proposition_cache(path: Path) -> dict[tuple[str, int, str, str, str], d
     return cache
 
 
+def load_propositions_for_papers(
+    path: Path,
+    papers: list[Paper],
+    model: str,
+) -> dict[tuple[str, int], list[str]]:
+    """Load propositions for a paper set and fail if any source paragraph is uncovered."""
+    cache = load_proposition_cache(path)
+    propositions: dict[tuple[str, int], list[str]] = {}
+    missing: list[str] = []
+    for paper in papers:
+        for paragraph in paper.paragraphs:
+            context_hash = _generation_hash(paper.title, paragraph.section, paragraph.text)
+            key = (paper.paper_id, paragraph.pid, context_hash, model, PROMPT_VERSION)
+            record = cache.get(key)
+            if record is None:
+                missing.append(f"{paper.paper_id}:{paragraph.pid}")
+                continue
+            if record["source_text"] != paragraph.text:
+                raise ValueError(f"cached source text mismatch for {paper.paper_id}:{paragraph.pid}")
+            propositions[(paper.paper_id, paragraph.pid)] = record["propositions"]
+    if missing:
+        preview = ", ".join(missing[:10])
+        more = f" (and {len(missing) - 10} more)" if len(missing) > 10 else ""
+        raise ValueError(
+            f"proposition cache {path} is incomplete for model {model!r}: "
+            f"{len(missing)} paragraphs missing: {preview}{more}. "
+            "Generate propositions for the full set of evaluated papers before running retrieval."
+        )
+    return propositions
+
+
 def _persist_record(path: Path, record: dict) -> None:
     with path.open("a", encoding="utf-8") as file:
         file.write(json.dumps(record, ensure_ascii=False) + "\n")
