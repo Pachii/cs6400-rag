@@ -18,6 +18,9 @@ results/**/*.run.jsonl
 data/propositions/
 data/query_canonicalizations/
 
+# Downloaded BEIR FiQA source data (inspection summaries remain tracked).
+data/fiqa/
+
 # Editors and OS
 .vscode/
 .idea/

@@ -1,0 +1,86 @@
+{
+  "source_url": "https://public.ukp.informatik.tu-darmstadt.de/thakur/BEIR/datasets/fiqa.zip",
+  "archive_md5": "17918ed23cd04fb15047f73e6c3bd9d9",
+  "archive_sha256": "32c7df99ed21252fdfb2cf3f5673502a8d245ee0c44c4a133570d92ce2b3ad02",
+  "n_documents": 57638,
+  "n_queries": 6648,
+  "empty_texts": 38,
+  "nonempty_titles": 0,
+  "measurement": "Original text field only; words = len(text.split()); characters = len(text).",
+  "percentile_method": "Linear interpolation at (n - 1) * p",
+  "word_counts": {
+    "min": 0,
+    "mean": 132.90447274367605,
+    "median": 90.0,
+    "p90": 270.0,
+    "p95": 368.0,
+    "p99": 641.6299999999974,
+    "max": 2973
+  },
+  "character_counts": {
+    "min": 0,
+    "mean": 767.2108157812554,
+    "median": 522.0,
+    "p90": 1551.0,
+    "p95": 2097.0,
+    "p99": 3697.6299999999974,
+    "max": 16990
+  },
+  "model_token_counts": null,
+  "model_token_counts_note": "Not measured. Word counts are not MiniLM word-piece counts or truncation estimates.",
+  "splits": {
+    "train": {
+      "n_queries": 5500,
+      "n_judgments": 14166,
+      "relevance_values": [
+        1
+      ]
+    },
+    "dev": {
+      "n_queries": 500,
+      "n_judgments": 1238,
+      "relevance_values": [
+        1
+      ]
+    },
+    "test": {
+      "n_queries": 648,
+      "n_judgments": 1706,
+      "relevance_values": [
+        1
+      ]
+    }
+  },
+  "longest_by_words": [
+    {
+      "document_id": "418057",
+      "words": 2973,
+      "characters": 16990,
+      "preview": "\"When considering such a major life decision, with such high potential costs and high potential rewards, I encourage you to consider multiple different potential options. Even if loans were available, they might not be the best option. Less debt and an engineering degree is better than more debt and"
+    },
+    {
+      "document_id": "462036",
+      "words": 2420,
+      "characters": 13604,
+      "preview": "\"This may be a bit advanced now, but once you start really working and get a place, I think this will apply more... Do I set up a bank account now? Yes. There is no reason not to. As an adult you will be using this much more than you think.  Assuming you have a little money, you can walk in to any b"
+    },
+    {
+      "document_id": "40821",
+      "words": 2189,
+      "characters": 13080,
+      "preview": "\"I'm afraid you have missed a few of the outcomes commonly faced by millions of Americans, so I would like to take a moment to discuss a wider range of outcomes that are common in the United States today. Most importantly, some of these happen before retirement is ever reached, and have grave conseq"
+    },
+    {
+      "document_id": "577585",
+      "words": 1945,
+      "characters": 10643,
+      "preview": "Pivots Points are significant levels technical analysts can use to determine directional movement, support and resistance. Pivot Points use the prior period's high, low and close to formulate future support and resistance. In this regard, Pivot Points are predictive or leading indicators. There are "
+    },
+    {
+      "document_id": "127434",
+      "words": 1882,
+      "characters": 10506,
+      "preview": "You\u2019ve really got three or four questions going here\u2026 and it\u2019s clear that a gap in understanding one component of how bonds work (pricing) is having a ripple effect across the other facets of your question. The reality is that everybody\u2019s answers so far touch on various pieces of your general questi"
+    }
+  ]
+}

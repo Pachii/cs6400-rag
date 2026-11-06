@@ -1,5 +1,48 @@
 # CS6400 RAG Project
 
+FiQA processing and baseline retrieval now follow the QASPER structure. See
+[FiQA processing and recorded differences](docs/fiqa-processing.md) for the exact
+dataset adaptations and unchanged retrieval parameters. The earlier
+[FiQA plan](docs/fiqa-plan.md) records preparation history.
+
+## FiQA Baseline Retrieval
+
+With the project environment active:
+
+```bash
+python scripts/make_fiqa_sample.py --split test --seed 42
+python scripts/run_fiqa_retrieval.py --methods bm25
+# Requires the same MiniLM/FAISS dependencies as QASPER:
+python scripts/run_fiqa_retrieval.py --methods bm25 dense hybrid
+```
+
+The default sample includes all 648 test queries. Each searches the complete
+57,638-document corpus; documents are not split. Metrics use original document
+relevance labels. Results go to `results/fiqa/` in the same run/summary formats as
+QASPER, with `document_id` replacing paragraph IDs. No generative LLM calls are
+made. Missing FiQA data is downloaded to `data/fiqa/` on first use and checked
+against the official archive checksum.
+
+## FiQA Dataset Inspection
+
+The official BEIR FiQA archive and extracted corpus, queries, and qrels are stored
+locally under `data/fiqa/`, which is ignored by Git. A fresh clone needs its own
+download from the [official BEIR archive](https://public.ukp.informatik.tu-darmstadt.de/thakur/BEIR/datasets/fiqa.zip).
+Place `fiqa.zip` in `data/fiqa/` and its extracted `corpus.jsonl`, `queries.jsonl`,
+and `qrels/` directly in that same directory.
+
+Validate the downloaded dataset and regenerate document-length statistics with
+the standard library only (no model calls or additional dependencies):
+
+```bash
+python3 tests/test_fiqa_dataset.py
+```
+
+Results are in [the inspection summary](results/fiqa_inspection/summary.md) and
+`results/fiqa_inspection/summary.json`. Lengths are measured in words and
+characters, not model tokens. Missing local data is skipped during ordinary test
+discovery; direct execution of the inspection script requires the dataset.
+
 ## Setup
 
 Create and activate a virtual environment:

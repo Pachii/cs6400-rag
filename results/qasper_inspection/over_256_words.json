@@ -1,0 +1,32 @@
+{
+  "threshold_words": 256,
+  "comparison": "strictly greater than 256",
+  "word_count_method": "len(text.strip().split())",
+  "qasper": {
+    "train": {
+      "total": 46882,
+      "over_256": 445,
+      "percentage": 0.9491915873896165
+    },
+    "dev": {
+      "total": 13266,
+      "over_256": 102,
+      "percentage": 0.7688828584350973
+    },
+    "test": {
+      "total": 19817,
+      "over_256": 151,
+      "percentage": 0.761972044204471
+    },
+    "all": {
+      "total": 79965,
+      "over_256": 698,
+      "percentage": 0.8728818858250484
+    }
+  },
+  "fiqa": {
+    "total": 57638,
+    "over_256": 6413,
+    "percentage": 11.12634026163295
+  }
+}

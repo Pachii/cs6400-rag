@@ -1,0 +1,48 @@
+{
+  "version": "QASPER v0.3",
+  "unit": "len(text.strip().split()) on nonempty full_text paragraphs; excludes abstracts, section headings, figures and tables; each paragraph counted once, not per question",
+  "splits": {
+    "train": {
+      "papers": 888,
+      "paragraphs": 46882,
+      "mean_words": 70.30903118467643,
+      "median_words": 59.0,
+      "max_words": 2501
+    },
+    "dev": {
+      "papers": 281,
+      "paragraphs": 13266,
+      "mean_words": 73.05080657319463,
+      "median_words": 63.0,
+      "max_words": 1132
+    },
+    "test": {
+      "papers": 416,
+      "paragraphs": 19817,
+      "mean_words": 70.52732502396933,
+      "median_words": 61,
+      "max_words": 3624
+    }
+  },
+  "archive_sha256": {
+    "/tmp/cs6400-qasper-train-dev.tgz": "a28fdf966db827bcee3d873107d6b6669864fb7ca8fbf73a192f5e39191bdb5a",
+    "/tmp/cs6400-qasper-test.tgz": "72a52a41193e2838b8074f80ac074b94f956b84886c36a61c58a7df4171bdd72"
+  },
+  "all": {
+    "papers": 1585,
+    "paragraphs": 79965,
+    "mean_words": 70.81798286750454,
+    "median_words": 60,
+    "max_words": 3624
+  },
+  "fiqa_comparison": {
+    "documents": 57638,
+    "min": 0,
+    "mean": 132.90447274367605,
+    "median": 90.0,
+    "p90": 270.0,
+    "p95": 368.0,
+    "p99": 641.6299999999974,
+    "max": 2973
+  }
+}
