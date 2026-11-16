@@ -40,7 +40,15 @@ The runner compares BM25, MiniLM dense retrieval, and their reciprocal-rank-fusi
 
 ## Proposition Generation (LLM)
 
-The baseline retrieval runs do not call a generative LLM. This separate, opt-in step turns each paragraph from papers referenced in a QASPER sample into self-contained propositions and stores them in a resumable JSONL cache. It uses an OpenAI-compatible Chat Completions endpoint, such as a local Ollama server or a hosted provider; no endpoint is contacted until this script is run.
+The baseline retrieval runs do not call a generative LLM. This separate, opt-in step turns each paragraph from papers referenced in a QASPER sample into self-contained propositions and stores them in a resumable JSONL cache. It supports the Codex CLI and OpenAI-compatible Chat Completions endpoints such as Ollama.
+
+For Codex, install the CLI, sign in with `codex login`, and select a model available to your CLI account. To test GPT-6 Luna on two uncached paragraphs, run:
+
+```powershell
+python scripts/generate_propositions.py --backend codex --model gpt-6-luna --max-new-paragraphs 2
+```
+
+The Codex backend uses the CLI's saved sign-in and starts one non-interactive run per uncached paragraph.
 
 For local Ollama, install/start Ollama, pull a chat model, and make sure its local server is running. For example:
 
