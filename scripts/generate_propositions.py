@@ -10,7 +10,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from ragsys.propositions import OpenAICompatibleGenerator, api_key_from_environment, generate_for_papers  # noqa: E402
+from ragsys.propositions import (  # noqa: E402
+    CodexCliGenerator,
+    OpenAICompatibleGenerator,
+    api_key_from_environment,
+    generate_for_papers,
+)
 from ragsys.qasper import load_split  # noqa: E402
 
 
@@ -21,8 +26,9 @@ def main() -> None:
         default=ROOT / "data" / "samples" / "qasper_test_600_seed42.json",
         help="QASPER sample; all paragraphs from its referenced papers are processed",
     )
-    ap.add_argument("--base-url", required=True, help="OpenAI-compatible API base URL, e.g. http://localhost:11434/v1")
-    ap.add_argument("--model", required=True, help="Model name accepted by the selected API")
+    ap.add_argument("--backend", choices=("api", "codex"), default="api", help="Generation backend (default: api)")
+    ap.add_argument("--base-url", help="Required for the API backend, e.g. http://localhost:11434/v1")
+    ap.add_argument("--model", required=True, help="Model name accepted by the selected backend")
     ap.add_argument("--out", default=None, help="JSONL cache path")
     ap.add_argument(
         "--paper-id",
@@ -36,6 +42,10 @@ def main() -> None:
         help="generate at most this many uncached paragraphs (useful for a small test run)",
     )
     args = ap.parse_args()
+    if args.backend == "api" and not args.base_url:
+        ap.error("--base-url is required with --backend api")
+    if args.backend == "codex" and args.base_url is not None:
+        ap.error("--base-url is only supported with --backend api")
 
     sample_path = Path(args.sample)
     sample = json.loads(sample_path.read_text(encoding="utf-8"))
@@ -53,13 +63,17 @@ def main() -> None:
 
     safe_model = re.sub(r"[^A-Za-z0-9._-]+", "-", args.model).strip("-") or "model"
     output_path = Path(args.out) if args.out else ROOT / "data" / "propositions" / f"{sample_path.stem}.{safe_model}.jsonl"
-    generator = OpenAICompatibleGenerator(
-        base_url=args.base_url,
-        model=args.model,
-        api_key=api_key_from_environment(),
-    )
-    print(f"Generating propositions for {len(papers)} papers using model {args.model!r}.")
-    print(f"API endpoint: {generator.url}")
+    if args.backend == "codex":
+        generator = CodexCliGenerator(model=args.model)
+        backend = "Codex CLI"
+    else:
+        generator = OpenAICompatibleGenerator(
+            base_url=args.base_url,
+            model=args.model,
+            api_key=api_key_from_environment(),
+        )
+        backend = generator.url
+    print(f"Generating propositions for {len(papers)} papers using model {args.model!r} via {backend}.")
     print(f"Persistent cache: {output_path}")
     stats = generate_for_papers(
         papers,

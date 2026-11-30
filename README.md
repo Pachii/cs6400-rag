@@ -40,7 +40,15 @@ The runner compares BM25, MiniLM dense retrieval, and their reciprocal-rank-fusi
 
 ## Proposition Generation (LLM)
 
-The baseline retrieval runs do not call a generative LLM. This separate, opt-in step turns each paragraph from papers referenced in a QASPER sample into self-contained propositions and stores them in a resumable JSONL cache. It uses an OpenAI-compatible Chat Completions endpoint, such as a local Ollama server or a hosted provider; no endpoint is contacted until this script is run.
+The baseline retrieval runs do not call a generative LLM. This separate, opt-in step turns each paragraph from papers referenced in a QASPER sample into self-contained propositions and stores them in a resumable JSONL cache. It supports the Codex CLI and OpenAI-compatible Chat Completions endpoints such as Ollama.
+
+For Codex, install the CLI, sign in with `codex login`, and select a model available to your CLI account. To test GPT-6 Luna on two uncached paragraphs, run:
+
+```powershell
+python scripts/generate_propositions.py --backend codex --model gpt-6-luna --max-new-paragraphs 2
+```
+
+The Codex backend uses the CLI's saved sign-in and starts one non-interactive run per uncached paragraph.
 
 For local Ollama, install/start Ollama, pull a chat model, and make sure its local server is running. For example:
 
@@ -114,13 +122,24 @@ For the full comparison, omit `--paper-id` after generating complete cache cover
 
 The proposal applies a shared canonical style to both document propositions and questions. The canonicalizer rewrites a question into a concise, self-contained retrieval query while preserving its information need; it must not answer the question or introduce facts. Canonical queries are cached per question, source question/title, model, and prompt version.
 
-Generate canonical queries for every question in the same sample using the same model endpoint:
+Generate canonical queries for every question in the same sample using an OpenAI-compatible API endpoint:
 
 ```bash
 python scripts/canonicalize_qasper_queries.py \
   --sample data/samples/qasper_test_600_seed42.json \
+  --backend api \
   --base-url http://localhost:11434/v1 \
   --model qwen2.5-coder:7b
+```
+
+Alternatively, use the same Codex CLI backend as proposition generation. Codex must be installed, signed in, and able to use the requested model. Each missing question is canonicalized in its own CLI invocation; completed questions are checkpointed to the same resumable cache format. Smoke-test one question first; rerun without `--max-questions` to resume that cache and finish the full sample.
+
+```bash
+python scripts/canonicalize_qasper_queries.py \
+  --sample data/samples/qasper_test_600_seed42.json \
+  --backend codex \
+  --model gpt-6-luna \
+  --max-questions 1
 ```
 
 By default, the query cache is written to `data/query_canonicalizations/<sample>.<model>.jsonl`, which is ignored by Git. Each query is checkpointed so an interrupted run can resume.
