@@ -70,7 +70,7 @@ The default cache path is `data/propositions/<sample>.<model>.jsonl`. Each compl
 
 The client requests JSON output. Use an endpoint/model that supports OpenAI-compatible Chat Completions and JSON mode. For a hosted endpoint, pass its API base URL and model name and set `LLM_API_KEY` in the shell environment before running. The key is not written to the cache. Paragraph text is sent to the endpoint you explicitly configure, so check that service's data handling and costs before processing a full sample. API errors or invalid model output stop the run; completed paragraphs remain cached. A Hugging Face unauthenticated-request warning is from dataset loading and is separate from the local Ollama call.
 
-The baseline retrieval runner continues to index original paragraphs. A separate comparison runner is available below for proposition indexing and paragraph-level evaluation. Answer generation and retrieval-loop behavior have not yet been implemented.
+The baseline retrieval runner continues to index original paragraphs. A separate comparison runner is available below for proposition indexing and paragraph-level evaluation.
 
 ## Proposition Retrieval Smoke Test
 
@@ -168,7 +168,7 @@ Both caches must fully cover the evaluation set. Use the dev split/sample while 
 
 ## Answer Generation (MVP)
 
-After a retrieval run, `scripts/run_qasper_answer_generation.py` passes the top-k original paragraphs for each question to an explicitly configured OpenAI-compatible endpoint. It asks for an answer grounded only in those passages, uses `Unanswerable` when no passages support an answer, caches completed answers for resuming, and reports normalized Exact Match and token F1 (each maxed over QASPER annotators). Questions without mapped text evidence in the retrieval run are still included with no retrieved context.
+After a retrieval run, `scripts/run_qasper_answer_generation.py` passes the top-k original paragraphs for each question to an explicitly configured OpenAI-compatible endpoint or the Codex CLI. It asks for an answer grounded only in those passages, uses `Unanswerable` when no passages support an answer, caches completed answers for resuming, and reports normalized Exact Match and token F1 (each maxed over QASPER annotators). Questions without mapped text evidence in the retrieval run are still included with no retrieved context. For canonicalized-query experiments, answer generation still receives the original question; only retrieval uses its canonicalized rewrite, and scoring is against the original QASPER annotations.
 
 For example, using the paragraph + original-question BM25 run from the four-way comparison:
 
@@ -183,6 +183,8 @@ python scripts/run_qasper_answer_generation.py \
 ```
 
 Use the same sample, prompt version, model, and top-k across compared retrieval variants. The default answer cache is local under `data/answers/` and ignored by Git. This script evaluates one retrieved context per question; the proposal's iterative retrieval loop is not implemented here.
+
+To use the authenticated Codex CLI instead of an API endpoint, set `--backend codex` and omit `--base-url`. `--max-questions 1` runs a resumable one-question smoke check; remove it for the full sample. For the four-way canonicalization comparison, run this script once per paired retrieval run (paragraph/proposition corpus × original/canonical query), keeping the sample, model, and top-k fixed.
 
 ## File Structure
 

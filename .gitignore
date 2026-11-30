@@ -13,6 +13,8 @@ __pycache__/
 # Per-question run files are large and rebuilt by run_qasper_retrieval.py in a few minutes.
 # summary.md / summary.json stay tracked so results show up in the repo.
 results/**/*.run.jsonl
+results/**/*.answers.jsonl
+data/answers/
 
 # # Generated LLM outputs can be large and may contain benchmark text.
 # data/propositions/
