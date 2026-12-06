@@ -47,7 +47,13 @@ def build_retriever(method: str, encoder_cache: dict) -> Retriever:
     raise ValueError(f"unknown method {method}")
 
 
-def run_method(retriever: Retriever, questions: list[Question], papers, depth: int):
+def run_method(
+    retriever: Retriever,
+    questions: list[Question],
+    papers,
+    depth: int,
+    query_by_qid: dict[str, str] | None = None,
+):
     """Index each paper once, run its questions. Returns rankings and timing."""
     by_paper: dict[str, list[Question]] = defaultdict(list)
     for q in questions:
@@ -60,7 +66,8 @@ def run_method(retriever: Retriever, questions: list[Question], papers, depth: i
         retriever.index(papers[paper_id].texts)
         t1 = time.perf_counter()
         for q in qs:
-            rankings[q.qid] = retriever.search(q.question, depth)
+            query = query_by_qid[q.qid] if query_by_qid is not None else q.question
+            rankings[q.qid] = retriever.search(query, depth)
         t2 = time.perf_counter()
         index_s += t1 - t0
         search_s += t2 - t1

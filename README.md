@@ -2,33 +2,204 @@
 
 ## Setup
 
+Create and activate a virtual environment:
+
 ```bash
+# macOS / Linux
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+```
+
+```powershell
+# Windows PowerShell
 py -3.12 -m venv .venv
-.venv/Scripts/python -m pip install torch --index-url https://download.pytorch.org/whl/cu126
-.venv/Scripts/python -m pip install -r requirements.txt
+.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
 ```
-`ragsys/qasper.py` loads QASPER v0.3 from Hugging Face on first use and caches it in `~/.cache/huggingface` (no need to run it by itself)
 
-## Run
+The retrieval and proposition-generation scripts run on CPU; a CUDA-specific PyTorch install is optional and only relevant to supported NVIDIA GPU environments.
+
+`ragsys/qasper.py` loads QASPER v0.3 from Hugging Face on first use and caches it in `~/.cache/huggingface`. The MiniLM model used by dense retrieval is also downloaded and cached by its model library on first use. Neither cache is stored in `.venv`.
+
+## Baseline Retrieval
+
+With the virtual environment active:
 
 ```bash
-.venv/Scripts/python scripts/make_sample.py --split test --n 600 --seed 42
-.venv/Scripts/python scripts/run_qasper_retrieval.py --sample data/samples/qasper_test_600_seed42.json
-.venv/Scripts/python -m pytest -q tests
+python scripts/make_sample.py --split test --n 600 --seed 42
+python scripts/run_qasper_retrieval.py --sample data/samples/qasper_test_600_seed42.json
+python -m pytest -q tests
 ```
 
-`results/qasper_full_test/` holds the same run on all 1,451 test questions (`--n 1451`), for tighter confidence intervals.
+The runner compares BM25, MiniLM dense retrieval, and their reciprocal-rank-fusion hybrid. These baseline runs do not call a generative LLM.
 
-Results go to `results/qasper/`: `summary.md` (main table), `summary.json` (all metrics, by answer type, 95% CIs, timing), and one `<method>.run.jsonl` per method with the top-100 ranked paragraphs for every question.
+`results/qasper_full_test/` holds a run on all 1,451 test questions (`--n 1451`), for tighter confidence intervals. Results from the default run go to `results/qasper/`: `summary.md` (main table), `summary.json` (all metrics, by answer type, 95% confidence intervals, and timing), and one `<method>.run.jsonl` per method with the top-100 ranked paragraphs for every question.
+
+## Proposition Generation (LLM)
+
+The baseline retrieval runs do not call a generative LLM. This separate, opt-in step turns each paragraph from papers referenced in a QASPER sample into self-contained propositions and stores them in a resumable JSONL cache. It supports the Codex CLI and OpenAI-compatible Chat Completions endpoints such as Ollama.
+
+For Codex, install the CLI, sign in with `codex login`, and select a model available to your CLI account. To test GPT-6 Luna on two uncached paragraphs, run:
+
+```powershell
+python scripts/generate_propositions.py --backend codex --model gpt-6-luna --max-new-paragraphs 2
+```
+
+The Codex backend uses the CLI's saved sign-in and starts one non-interactive run per uncached paragraph.
+
+For local Ollama, install/start Ollama, pull a chat model, and make sure its local server is running. For example:
+
+```bash
+# One-time model download; Ollama's app may start the server automatically.
+ollama pull qwen2.5-coder:7b
+
+# From the project root, with the Python virtual environment active:
+python scripts/generate_propositions.py \
+  --sample data/samples/qasper_test_600_seed42.json \
+  --base-url http://localhost:11434/v1 \
+  --model qwen2.5-coder:7b \
+  --max-new-paragraphs 5
+```
+
+`--max-new-paragraphs 5` limits this run to five *uncached* paragraphs. Remove that option to process all remaining paragraphs. The sample selects questions, then the script processes every paragraph from every paper referenced by those questions, so a 600-question sample can involve many thousands of paragraphs and model calls.
+
+The default cache path is `data/propositions/<sample>.<model>.jsonl`. Each completed paragraph is checkpointed immediately; reruns reuse records only when source text, paper title, section, model name, and prompt version match. Each record includes paper/paragraph IDs, the source text and hashes, generated propositions, model name, prompt version, and generation timestamp. Generated caches are ignored by Git. A cache from one model is not reused for another.
+
+The client requests JSON output. Use an endpoint/model that supports OpenAI-compatible Chat Completions and JSON mode. For a hosted endpoint, pass its API base URL and model name and set `LLM_API_KEY` in the shell environment before running. The key is not written to the cache. Paragraph text is sent to the endpoint you explicitly configure, so check that service's data handling and costs before processing a full sample. API errors or invalid model output stop the run; completed paragraphs remain cached. A Hugging Face unauthenticated-request warning is from dataset loading and is separate from the local Ollama call.
+
+The baseline retrieval runner continues to index original paragraphs. A separate comparison runner is available below for proposition indexing and paragraph-level evaluation.
+
+## Proposition Retrieval Smoke Test
+
+The proposition cache must contain generated propositions for **every paragraph** in each evaluated paper. The retrieval runner fails with the missing paper/paragraph IDs if coverage is incomplete; it never silently treats missing propositions as non-relevant.
+
+To try the pipeline before generating the full sample, choose one paper referenced by the sample with this command:
+
+```bash
+python - <<'PY'
+import json
+from pathlib import Path
+from ragsys.qasper import load_split
+
+sample_path = Path("data/samples/qasper_test_600_seed42.json")
+sample = json.loads(sample_path.read_text(encoding="utf-8"))
+data = load_split(sample["split"])
+by_qid = data.by_qid()
+paper_ids = sorted({by_qid[item["qid"]].paper_id for item in sample["questions"]})
+for paper_id in sorted(paper_ids, key=lambda pid: (len(data.papers[pid].paragraphs), pid)):
+    print(paper_id, len(data.papers[paper_id].paragraphs))
+PY
+```
+
+Generate all paragraphs for one listed paper (replace `<paper-id>` with its ID):
+
+```bash
+python scripts/generate_propositions.py \
+  --sample data/samples/qasper_test_600_seed42.json \
+  --paper-id <paper-id> \
+  --base-url http://localhost:11434/v1 \
+  --model qwen2.5-coder:7b
+```
+
+Then compare BM25 paragraph retrieval with BM25 proposition retrieval on that paper's questions:
+
+```bash
+python scripts/run_qasper_proposition_retrieval.py \
+  --sample data/samples/qasper_test_600_seed42.json \
+  --paper-id <paper-id> \
+  --cache data/propositions/qasper_test_600_seed42.qwen2.5-coder-7b.jsonl \
+  --model qwen2.5-coder:7b \
+  --methods bm25 \
+  --out-dir results/qasper_proposition_smoke
+```
+
+For the full comparison, omit `--paper-id` after generating complete cache coverage for all evaluated papers, and use `--methods bm25 dense hybrid`. The runner maps ranked propositions back to unique parent paragraphs before computing the same QASPER evidence metrics. It writes paired paragraph/proposition run files and summaries to `--out-dir`.
+
+## Query Canonicalization
+
+The proposal applies a shared canonical style to both document propositions and questions. The canonicalizer rewrites a question into a concise, self-contained retrieval query while preserving its information need; it must not answer the question or introduce facts. Canonical queries are cached per question, source question/title, model, and prompt version.
+
+Generate canonical queries for every question in the same sample using an OpenAI-compatible API endpoint:
+
+```bash
+python scripts/canonicalize_qasper_queries.py \
+  --sample data/samples/qasper_test_600_seed42.json \
+  --backend api \
+  --base-url http://localhost:11434/v1 \
+  --model qwen2.5-coder:7b
+```
+
+Alternatively, use the same Codex CLI backend as proposition generation. Codex must be installed, signed in, and able to use the requested model. Each missing question is canonicalized in its own CLI invocation; completed questions are checkpointed to the same resumable cache format. Smoke-test one question first; rerun without `--max-questions` to resume that cache and finish the full sample.
+
+```bash
+python scripts/canonicalize_qasper_queries.py \
+  --sample data/samples/qasper_test_600_seed42.json \
+  --backend codex \
+  --model gpt-6-luna \
+  --max-questions 1
+```
+
+By default, the query cache is written to `data/query_canonicalizations/<sample>.<model>.jsonl`, which is ignored by Git. Each query is checkpointed so an interrupted run can resume.
+
+For a one-paper smoke test, pass `--paper-id <paper-id>`; its cache filename includes that paper ID. The comparison runner can use the same `--paper-id` to evaluate just that paper.
+
+Pass that cache to the proposition comparison runner to evaluate four paired variants on the same questions and evidence labels:
+
+1. Original paragraphs + original questions (baseline)
+2. Propositions + original questions (document proposition effect)
+3. Original paragraphs + canonicalized questions (query rewrite effect)
+4. Propositions + canonicalized questions (combined approach)
+
+```bash
+python scripts/run_qasper_proposition_retrieval.py \
+  --sample data/samples/qasper_test_600_seed42.json \
+  --cache data/propositions/qasper_test_600_seed42.qwen2.5-coder-7b.jsonl \
+  --model qwen2.5-coder:7b \
+  --query-cache data/query_canonicalizations/qasper_test_600_seed42.qwen2.5-coder-7b.jsonl \
+  --query-model qwen2.5-coder:7b \
+  --methods bm25 dense hybrid \
+  --out-dir results/qasper_canonicalized
+```
+
+Both caches must fully cover the evaluation set. Use the dev split/sample while changing prompts or tuning, then reserve the test split for final comparison. This stage evaluates retrieval only; generating answers and adding the proposal's iterative retrieval loop remain future work.
+
+## Answer Generation (MVP)
+
+After a retrieval run, `scripts/run_qasper_answer_generation.py` passes the top-k original paragraphs for each question to an explicitly configured OpenAI-compatible endpoint or the Codex CLI. It asks for an answer grounded only in those passages, uses `Unanswerable` when no passages support an answer, caches completed answers for resuming, and reports normalized Exact Match and token F1 (each maxed over QASPER annotators). Questions without mapped text evidence in the retrieval run are still included with no retrieved context. For canonicalized-query experiments, answer generation still receives the original question; only retrieval uses its canonicalized rewrite, and scoring is against the original QASPER annotations.
+
+For example, using the paragraph + original-question BM25 run from the four-way comparison:
+
+```bash
+python scripts/run_qasper_answer_generation.py \
+  --sample data/samples/qasper_test_100_seed42.json \
+  --retrieval-run results/qasper_proposition_test_100/paragraph-original-bm25.run.jsonl \
+  --base-url http://localhost:11434/v1 \
+  --model qwen2.5-coder:7b \
+  --top-k 5 \
+  --out-dir results/qasper_answers_bm25
+```
+
+Use the same sample, prompt version, model, and top-k across compared retrieval variants. The default answer cache is local under `data/answers/` and ignored by Git. This script evaluates one retrieved context per question; the proposal's iterative retrieval loop is not implemented here.
+
+To use the authenticated Codex CLI instead of an API endpoint, set `--backend codex` and omit `--base-url`. `--max-questions 1` runs a resumable one-question smoke check; remove it for the full sample. For the four-way canonicalization comparison, run this script once per paired retrieval run (paragraph/proposition corpus × original/canonical query), keeping the sample, model, and top-k fixed.
 
 ## File Structure
 
 | File | Description |
 |---|---|
-| `ragsys/qasper.py` | Loads QASPER from Hugging Face and formats into papers, paragraph chunks, and questions; maps gold evidence strings to paragraph ids |
-| `ragsys/text.py` | Standard BM25 tokenizer |
+| `ragsys/qasper.py` | Loads QASPER from Hugging Face and formats it into papers, paragraph chunks, and questions; maps gold evidence strings to paragraph IDs |
+| `ragsys/text.py` | Shared tokenizer for sparse retrieval |
+| `ragsys/propositions.py` | OpenAI-compatible chat client and resumable paragraph-proposition cache |
+| `ragsys/proposition_retrieval.py` | Proposition corpus and paragraph-level ranking deduplication |
+| `ragsys/query_canonicalization.py` | Canonical query generation cache and validation |
 | `ragsys/retrievers.py` | BM25, dense retriever (MiniLM + FAISS), and RRF hybrid |
-| `ragsys/metrics.py` | Recall@k, Hit@k, Precision@k, MRR, nDCG@k, each maxed over annotators, with 95% CIs |
+| `ragsys/metrics.py` | Recall@k, Hit@k, Precision@k, MRR, and nDCG@k, maxed over annotators, with 95% confidence intervals |
 | `scripts/make_sample.py` | Makes the fixed stratified evaluation sample |
-| `scripts/run_qasper_retrieval.py` | Runs methods on the sample and writes run files and summaries |
-
+| `scripts/generate_propositions.py` | Generates and caches propositions for papers in a QASPER sample |
+| `scripts/canonicalize_qasper_queries.py` | Generates and caches canonical versions of QASPER questions |
+| `scripts/run_qasper_retrieval.py` | Runs baseline retrieval methods on the sample and writes run files and summaries |
+| `scripts/run_qasper_proposition_retrieval.py` | Compares original-paragraph and proposition retrieval on matching QASPER questions |
+| `scripts/run_qasper_answer_generation.py` | Generates grounded answers from a saved retrieval run and reports Exact Match and token F1 |

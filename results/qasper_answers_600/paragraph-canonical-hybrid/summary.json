@@ -1,0 +1,23 @@
+{
+  "split": "test",
+  "sample": "qasper_test_600_seed42.json",
+  "retrieval_run": "results/qasper_canonicalization_600/paragraph-canonical-hybrid.run.jsonl",
+  "model": "gpt-6-luna",
+  "backend": "codex",
+  "top_k": 5,
+  "n_questions": 600,
+  "n_with_text_evidence": 539,
+  "n_without_text_evidence": 61,
+  "generation_seconds_this_run": 6591.11045106221,
+  "results": {
+    "ExactMatch": [
+      0.14833333333333334,
+      0.02846406111213512
+    ],
+    "TokenF1": [
+      0.30816622358313495,
+      0.029048927472848533
+    ]
+  },
+  "run_file": "results/qasper_answers_600/paragraph-canonical-hybrid/paragraph-canonical-hybrid.run.answers.jsonl"
+}
