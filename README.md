@@ -209,6 +209,45 @@ python scripts/run_qasper_proposition_retrieval.py \
 
 Both caches must fully cover the evaluation set. Use the dev split/sample while changing prompts or tuning, then reserve the test split for final comparison. This stage evaluates retrieval only; generating answers and adding the proposal's iterative retrieval loop remain future work.
 
+## FiQA Propositions
+
+`scripts/generate_propositions_parallel.py` writes propositions for every passage of the BEIR FiQA corpus (57,600 non-empty passages). Generation is the same as in `scripts/generate_propositions.py`: `CodexCliGenerator`, prompt version `propositions-v2`, one passage per call, GPT-6 Luna. The prompt is the same for both benchmarks and names neither. FiQA passages have no title or section, so both are left out. Only the scheduling differs: many calls run at once and every call is logged. With `--dataset qasper --sample data/samples/qasper_test_600_seed42.json` the same script fills the QASPER cache (15,872 paragraphs, 58,058 propositions).
+
+The GPT-6 Luna run is complete: all 57,600 passages, 371,439 propositions (6.4 per passage), about 7 hours of active generation and 82 million tokens. The cache is tracked as `data/propositions/fiqa_corpus.gpt-6-luna.propositions-v2.jsonl.gz`. A run is resumable and can be continued by anyone, so the same command works to check the cache or to generate with another model. Install the Codex CLI, sign in with `codex login`, and run from the project root:
+
+```bash
+python scripts/generate_propositions_parallel.py --dataset fiqa --model gpt-6-luna
+```
+
+The first run downloads FiQA into `data/fiqa/` and unpacks the tracked cache `data/propositions/fiqa_corpus.gpt-6-luna.propositions-v2.jsonl.gz` into a working file next to it (ignored by Git, since it is over GitHub's file size limit). Passages already in the cache are skipped. Stop with Ctrl-C; the calls that are running finish first. When the run ends or is stopped it packs the working file again, so to hand the work on, commit the `.gz`:
+
+```bash
+git add data/propositions/fiqa_corpus.gpt-6-luna.propositions-v2.jsonl.gz
+git commit -m "FiQA propositions: more passages"
+```
+
+If the CLI reports a usage limit, the run waits and carries on when the limit lifts. `--report` prints how many passages are left and the time and tokens spent so far, added up over the per-call logs (`calls.jsonl`) of every run on this machine:
+
+```bash
+python scripts/generate_propositions_parallel.py --dataset fiqa --model gpt-6-luna --report
+```
+
+Each run writes a folder under `logs/` (ignored by Git) with its settings, a summary, a progress log and one record per call.
+
+For FiQA the script needs only the Python standard library. Use `--max-concurrency` to cap the number of simultaneous calls (default 256; the run settles by itself on what the service allows).
+
+### FiQA four-way comparison
+
+The same comparison as on QASPER (passages or propositions, original or canonicalized questions; BM25, dense and hybrid), over the full FiQA corpus and all 648 test questions. Questions are canonicalized with the same prompt as QASPER:
+
+```bash
+python scripts/canonicalize_fiqa_queries.py --backend codex --model gpt-6-luna
+python scripts/run_fiqa_proposition_retrieval.py --model gpt-6-luna \
+  --query-cache data/query_canonicalizations/fiqa_test.gpt-6-luna.jsonl --query-model gpt-6-luna
+```
+
+Both scripts take their questions from `data/samples/fiqa_test_648_seed42.json`. Results are written to `results/fiqa_propositions/`. Each corpus is indexed once. Proposition search takes the top 1,000 propositions from each retriever and keeps the first appearance of each parent passage; for BM25 and dense this gives the same top passages as ranking every proposition.
+
 ## Answer Generation (MVP)
 
 After a retrieval run, `scripts/run_qasper_answer_generation.py` passes the top-k original paragraphs for each question to an explicitly configured OpenAI-compatible endpoint or the Codex CLI. It asks for an answer grounded only in those passages, uses `Unanswerable` when no passages support an answer, caches completed answers for resuming, and reports normalized Exact Match and token F1 (each maxed over QASPER annotators). Questions without mapped text evidence in the retrieval run are still included with no retrieved context. For canonicalized-query experiments, answer generation still receives the original question; only retrieval uses its canonicalized rewrite, and scoring is against the original QASPER annotations.
@@ -229,6 +268,23 @@ Use the same sample, prompt version, model, and top-k across compared retrieval 
 
 To use the authenticated Codex CLI instead of an API endpoint, set `--backend codex` and omit `--base-url`. `--max-questions 1` runs a resumable one-question smoke check; remove it for the full sample. For the four-way canonicalization comparison, run this script once per paired retrieval run (paragraph/proposition corpus × original/canonical query), keeping the sample, model, and top-k fixed.
 
+## Results
+
+| Folder | Contents |
+|---|---|
+| `results/qasper/` | Baseline retrieval (BM25, dense, hybrid) on the 600-question test sample |
+| `results/qasper_full_test/` | Baseline retrieval on all 1,451 test questions |
+| `results/qasper_dev_rrf_sweep/` | Dev-split sweep of the hybrid's RRF constant |
+| `results/qasper_canonicalization_600/` | QASPER four-way comparison: paragraphs or propositions, original or canonicalized questions |
+| `results/qasper_answers_600/` | Answer generation from the four hybrid runs of that comparison |
+| `results/fiqa/` | FiQA baseline retrieval on whole passages |
+| `results/fiqa_propositions/` | FiQA four-way comparison |
+| `results/fiqa_inspection/`, `results/qasper_inspection/` | Dataset length statistics |
+| `results/statement_rewrite/` | Side experiment: questions rewritten as statements, with its prompt and a comparison |
+| `results/legacy/` | Early one-paper smoke tests, kept for reference |
+
+The four-way comparisons and the answers use GPT-6 Luna with prompt versions `propositions-v2` and `canonical-query-v2`.
+
 ## File Structure
 
 | File | Description |
@@ -238,9 +294,15 @@ To use the authenticated Codex CLI instead of an API endpoint, set `--backend co
 | `ragsys/propositions.py` | OpenAI-compatible chat client and resumable paragraph-proposition cache |
 | `ragsys/proposition_retrieval.py` | Proposition corpus and paragraph-level ranking deduplication |
 | `ragsys/query_canonicalization.py` | Canonical query generation cache and validation |
+| `ragsys/fiqa.py` | Loads BEIR FiQA (downloaded on first use) into documents and questions |
 | `ragsys/retrievers.py` | BM25, dense retriever (MiniLM + FAISS), and RRF hybrid |
 | `ragsys/metrics.py` | Recall@k, Hit@k, Precision@k, MRR, and nDCG@k, maxed over annotators, with 95% confidence intervals |
+| `scripts/generate_propositions_parallel.py` | Generates FiQA or QASPER propositions with many Codex CLI calls at once; resumable, logged |
+| `scripts/canonicalize_fiqa_queries.py` | Canonicalizes FiQA questions with the QASPER prompt and cache format |
+| `scripts/run_fiqa_proposition_retrieval.py` | FiQA passage-vs-proposition retrieval with original and canonicalized questions |
 | `scripts/make_sample.py` | Makes the fixed stratified evaluation sample |
+| `scripts/make_fiqa_sample.py` | Saves the fixed list of FiQA question IDs |
+| `scripts/run_fiqa_retrieval.py` | Runs baseline retrieval on the full FiQA corpus |
 | `scripts/generate_propositions.py` | Generates and caches propositions for papers in a QASPER sample |
 | `scripts/canonicalize_qasper_queries.py` | Generates and caches canonical versions of QASPER questions |
 | `scripts/run_qasper_retrieval.py` | Runs baseline retrieval methods on the sample and writes run files and summaries |
