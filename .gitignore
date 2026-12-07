@@ -22,6 +22,10 @@ data/answers/
 
 # Downloaded BEIR FiQA source data (inspection summaries remain tracked).
 data/fiqa/
+data/propositions/fiqa_corpus.*.jsonl
+
+# Run logs of generate_propositions_parallel.py
+logs/
 
 # Editors and OS
 .vscode/

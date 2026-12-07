@@ -5,5 +5,5 @@ Retriever run: paragraph-canonical-hybrid.run.jsonl; top-k: 5; model: gpt-6-luna
 
 | Metric | Mean ± 95% CI |
 |---|---:|
-| ExactMatch | 0.148 ± 0.028 |
-| TokenF1 | 0.308 ± 0.029 |
+| ExactMatch | 0.153 ± 0.029 |
+| TokenF1 | 0.354 ± 0.030 |
