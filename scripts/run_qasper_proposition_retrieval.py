@@ -308,6 +308,8 @@ def main() -> None:
                     (canonical_baseline_name, baseline_name),
                     (canonical_proposition_name, proposition_name),
                     (canonical_proposition_name, canonical_baseline_name),
+                    # both changes together against the plain baseline
+                    (canonical_proposition_name, baseline_name),
                 ]
             )
         for higher, lower in comparison_pairs:

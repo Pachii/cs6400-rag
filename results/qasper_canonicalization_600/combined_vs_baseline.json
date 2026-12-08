@@ -1,0 +1,214 @@
+{
+ "comparison": "Combined minus Baseline, per question, on the same questions",
+ "baseline": "paragraph-original-{method}: original paragraphs, original questions",
+ "combined": "proposition-canonical-{method}: propositions, rewritten questions",
+ "source": "results/qasper_canonicalization_600/*.run.jsonl, the runs behind commit 485db0a",
+ "interval": "mean of the per-question differences +/- 1.96 * sd / sqrt(n) (ragsys.metrics.mean_ci)",
+ "n_questions": 539,
+ "methods": {
+  "bm25": {
+   "R@5": {
+    "baseline": 0.5918,
+    "combined": 0.5603,
+    "difference": -0.0315,
+    "ci95_half_width": 0.0348,
+    "ci95": [
+     -0.0663,
+     0.0033
+    ],
+    "difference_pp": -3.15,
+    "ci95_pp": [
+     -6.63,
+     0.33
+    ],
+    "interval_excludes_zero": false
+   },
+   "R@10": {
+    "baseline": 0.7629,
+    "combined": 0.7513,
+    "difference": -0.0116,
+    "ci95_half_width": 0.0285,
+    "ci95": [
+     -0.0401,
+     0.0169
+    ],
+    "difference_pp": -1.16,
+    "ci95_pp": [
+     -4.01,
+     1.69
+    ],
+    "interval_excludes_zero": false
+   },
+   "MRR": {
+    "baseline": 0.4527,
+    "combined": 0.4238,
+    "difference": -0.0289,
+    "ci95_half_width": 0.029,
+    "ci95": [
+     -0.0578,
+     0.0001
+    ],
+    "difference_pp": -2.89,
+    "ci95_pp": [
+     -5.78,
+     0.01
+    ],
+    "interval_excludes_zero": false
+   },
+   "nDCG@10": {
+    "baseline": 0.4958,
+    "combined": 0.4723,
+    "difference": -0.0236,
+    "ci95_half_width": 0.0239,
+    "ci95": [
+     -0.0475,
+     0.0003
+    ],
+    "difference_pp": -2.36,
+    "ci95_pp": [
+     -4.75,
+     0.03
+    ],
+    "interval_excludes_zero": false
+   }
+  },
+  "dense": {
+   "R@5": {
+    "baseline": 0.5829,
+    "combined": 0.639,
+    "difference": 0.0561,
+    "ci95_half_width": 0.0399,
+    "ci95": [
+     0.0162,
+     0.096
+    ],
+    "difference_pp": 5.61,
+    "ci95_pp": [
+     1.62,
+     9.6
+    ],
+    "interval_excludes_zero": true
+   },
+   "R@10": {
+    "baseline": 0.7389,
+    "combined": 0.805,
+    "difference": 0.0661,
+    "ci95_half_width": 0.0337,
+    "ci95": [
+     0.0324,
+     0.0998
+    ],
+    "difference_pp": 6.61,
+    "ci95_pp": [
+     3.24,
+     9.98
+    ],
+    "interval_excludes_zero": true
+   },
+   "MRR": {
+    "baseline": 0.4649,
+    "combined": 0.5017,
+    "difference": 0.0368,
+    "ci95_half_width": 0.0328,
+    "ci95": [
+     0.0041,
+     0.0696
+    ],
+    "difference_pp": 3.68,
+    "ci95_pp": [
+     0.41,
+     6.96
+    ],
+    "interval_excludes_zero": true
+   },
+   "nDCG@10": {
+    "baseline": 0.4958,
+    "combined": 0.5426,
+    "difference": 0.0469,
+    "ci95_half_width": 0.0279,
+    "ci95": [
+     0.019,
+     0.0747
+    ],
+    "difference_pp": 4.69,
+    "ci95_pp": [
+     1.9,
+     7.47
+    ],
+    "interval_excludes_zero": true
+   }
+  },
+  "hybrid": {
+   "R@5": {
+    "baseline": 0.6179,
+    "combined": 0.6272,
+    "difference": 0.0093,
+    "ci95_half_width": 0.0368,
+    "ci95": [
+     -0.0275,
+     0.0461
+    ],
+    "difference_pp": 0.93,
+    "ci95_pp": [
+     -2.75,
+     4.61
+    ],
+    "interval_excludes_zero": false
+   },
+   "R@10": {
+    "baseline": 0.8031,
+    "combined": 0.8047,
+    "difference": 0.0015,
+    "ci95_half_width": 0.0304,
+    "ci95": [
+     -0.0289,
+     0.032
+    ],
+    "difference_pp": 0.15,
+    "ci95_pp": [
+     -2.89,
+     3.2
+    ],
+    "interval_excludes_zero": false
+   },
+   "MRR": {
+    "baseline": 0.4919,
+    "combined": 0.4976,
+    "difference": 0.0057,
+    "ci95_half_width": 0.0309,
+    "ci95": [
+     -0.0252,
+     0.0367
+    ],
+    "difference_pp": 0.57,
+    "ci95_pp": [
+     -2.52,
+     3.67
+    ],
+    "interval_excludes_zero": false
+   },
+   "nDCG@10": {
+    "baseline": 0.5365,
+    "combined": 0.5409,
+    "difference": 0.0045,
+    "ci95_half_width": 0.0256,
+    "ci95": [
+     -0.0211,
+     0.03
+    ],
+    "difference_pp": 0.45,
+    "ci95_pp": [
+     -2.11,
+     3.0
+    ],
+    "interval_excludes_zero": false
+   }
+  }
+ },
+ "checks": {
+  "runs_checked": 12,
+  "max_abs_gap_stored_vs_recomputed": 0.0,
+  "max_abs_gap_vs_committed_summary": 0.0,
+  "max_abs_gap_existing_paired_differences": 0.0
+ }
+}
