@@ -252,6 +252,8 @@ def main() -> None:
                 (f"paragraph-canonical-{method}", f"paragraph-original-{method}"),
                 (f"proposition-canonical-{method}", f"proposition-original-{method}"),
                 (f"proposition-canonical-{method}", f"paragraph-canonical-{method}"),
+                # both changes together against the plain baseline
+                (f"proposition-canonical-{method}", f"paragraph-original-{method}"),
             ]
         for higher, lower in pairs:
             summary["paired_differences"][f"{higher} - {lower}"] = {

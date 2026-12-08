@@ -24,13 +24,16 @@ Paired differences on the same questions (intervals excluding 0 indicate a diffe
 | paragraph-canonical-bm25 - paragraph-original-bm25 | -0.001 ± 0.018 | -0.013 ± 0.019 | -0.017 ± 0.021 | -0.012 ± 0.027 | -0.031 ± 0.030 | -0.023 ± 0.030 | -0.022 ± 0.022 | -0.013 ± 0.016 |
 | proposition-canonical-bm25 - proposition-original-bm25 | -0.011 ± 0.013 | -0.012 ± 0.018 | -0.015 ± 0.018 | -0.023 ± 0.022 | -0.017 ± 0.028 | -0.023 ± 0.029 | -0.023 ± 0.018 | -0.015 ± 0.014 |
 | proposition-canonical-bm25 - paragraph-canonical-bm25 | -0.052 ± 0.020 | -0.076 ± 0.024 | -0.104 ± 0.025 | -0.102 ± 0.032 | -0.106 ± 0.035 | -0.150 ± 0.036 | -0.109 ± 0.027 | -0.089 ± 0.020 |
+| proposition-canonical-bm25 - paragraph-original-bm25 | -0.053 ± 0.021 | -0.089 ± 0.025 | -0.121 ± 0.027 | -0.114 ± 0.034 | -0.137 ± 0.037 | -0.173 ± 0.038 | -0.131 ± 0.029 | -0.102 ± 0.022 |
 | proposition-original-dense - paragraph-original-dense | -0.071 ± 0.022 | -0.121 ± 0.027 | -0.134 ± 0.028 | -0.142 ± 0.036 | -0.174 ± 0.038 | -0.165 ± 0.038 | -0.157 ± 0.029 | -0.131 ± 0.023 |
 | paragraph-canonical-dense - paragraph-original-dense | +0.005 ± 0.015 | -0.013 ± 0.016 | -0.001 ± 0.016 | +0.011 ± 0.025 | -0.011 ± 0.023 | -0.009 ± 0.022 | +0.001 ± 0.018 | -0.001 ± 0.012 |
 | proposition-canonical-dense - proposition-original-dense | +0.002 ± 0.011 | -0.013 ± 0.017 | -0.008 ± 0.017 | +0.002 ± 0.021 | -0.008 ± 0.025 | -0.019 ± 0.024 | -0.001 ± 0.016 | -0.004 ± 0.011 |
 | proposition-canonical-dense - paragraph-canonical-dense | -0.075 ± 0.023 | -0.121 ± 0.027 | -0.140 ± 0.029 | -0.151 ± 0.036 | -0.171 ± 0.038 | -0.174 ± 0.039 | -0.159 ± 0.030 | -0.134 ± 0.023 |
+| proposition-canonical-dense - paragraph-original-dense | -0.069 ± 0.023 | -0.133 ± 0.027 | -0.141 ± 0.029 | -0.140 ± 0.037 | -0.182 ± 0.038 | -0.184 ± 0.039 | -0.158 ± 0.030 | -0.135 ± 0.023 |
 | proposition-original-hybrid - paragraph-original-hybrid | -0.077 ± 0.022 | -0.108 ± 0.027 | -0.121 ± 0.027 | -0.148 ± 0.034 | -0.164 ± 0.037 | -0.162 ± 0.037 | -0.157 ± 0.028 | -0.125 ± 0.022 |
 | paragraph-canonical-hybrid - paragraph-original-hybrid | -0.019 ± 0.018 | -0.015 ± 0.020 | -0.017 ± 0.019 | -0.034 ± 0.029 | -0.032 ± 0.028 | -0.023 ± 0.026 | -0.029 ± 0.021 | -0.019 ± 0.015 |
 | proposition-canonical-hybrid - proposition-original-hybrid | -0.011 ± 0.016 | -0.022 ± 0.019 | -0.027 ± 0.018 | -0.012 ± 0.026 | -0.019 ± 0.027 | -0.031 ± 0.026 | -0.010 ± 0.020 | -0.018 ± 0.014 |
 | proposition-canonical-hybrid - paragraph-canonical-hybrid | -0.070 ± 0.022 | -0.115 ± 0.027 | -0.131 ± 0.028 | -0.127 ± 0.036 | -0.150 ± 0.038 | -0.170 ± 0.038 | -0.138 ± 0.029 | -0.124 ± 0.022 |
+| proposition-canonical-hybrid - paragraph-original-hybrid | -0.089 ± 0.023 | -0.130 ± 0.028 | -0.148 ± 0.029 | -0.160 ± 0.037 | -0.182 ± 0.038 | -0.193 ± 0.039 | -0.167 ± 0.030 | -0.143 ± 0.024 |
 
 Proposition search depth: 1000 propositions per retriever; ranking depth: 100 passages. Dense encoder truncates at 256 word pieces: 11040/57638 passages and 17/371439 propositions affected.
