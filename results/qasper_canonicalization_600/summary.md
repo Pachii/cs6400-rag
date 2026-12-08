@@ -24,11 +24,14 @@ Paired differences on the same questions (intervals excluding 0 indicate a diffe
 | paragraph-canonical-bm25 - paragraph-original-bm25 | -0.006 ± 0.026 | -0.027 ± 0.023 | +0.003 ± 0.020 | -0.011 ± 0.031 | -0.037 ± 0.026 | +0.000 ± 0.019 | -0.010 ± 0.020 | -0.009 ± 0.016 |
 | proposition-canonical-bm25 - proposition-original-bm25 | +0.011 ± 0.023 | +0.009 ± 0.026 | -0.008 ± 0.018 | +0.007 ± 0.027 | +0.002 ± 0.029 | -0.011 ± 0.019 | +0.004 ± 0.018 | +0.003 ± 0.015 |
 | proposition-canonical-bm25 - paragraph-canonical-bm25 | -0.014 ± 0.033 | -0.004 ± 0.033 | -0.015 ± 0.026 | -0.013 ± 0.037 | -0.007 ± 0.036 | -0.007 ± 0.028 | -0.018 ± 0.026 | -0.015 ± 0.021 |
+| proposition-canonical-bm25 - paragraph-original-bm25 | -0.019 ± 0.036 | -0.032 ± 0.035 | -0.012 ± 0.029 | -0.024 ± 0.040 | -0.045 ± 0.037 | -0.007 ± 0.030 | -0.029 ± 0.029 | -0.024 ± 0.024 |
 | proposition-original-dense - paragraph-original-dense | +0.041 ± 0.040 | +0.066 ± 0.039 | +0.058 ± 0.033 | +0.041 ± 0.045 | +0.063 ± 0.041 | +0.050 ± 0.033 | +0.040 ± 0.032 | +0.045 ± 0.027 |
 | paragraph-canonical-dense - paragraph-original-dense | -0.010 ± 0.020 | -0.005 ± 0.023 | +0.004 ± 0.019 | -0.013 ± 0.023 | -0.011 ± 0.025 | +0.007 ± 0.018 | -0.010 ± 0.015 | -0.005 ± 0.012 |
 | proposition-canonical-dense - proposition-original-dense | -0.003 ± 0.022 | -0.010 ± 0.022 | +0.008 ± 0.019 | -0.004 ± 0.024 | -0.015 ± 0.024 | +0.007 ± 0.020 | -0.003 ± 0.015 | +0.001 ± 0.013 |
 | proposition-canonical-dense - paragraph-canonical-dense | +0.048 ± 0.038 | +0.061 ± 0.039 | +0.062 ± 0.033 | +0.050 ± 0.044 | +0.059 ± 0.042 | +0.050 ± 0.033 | +0.047 ± 0.032 | +0.052 ± 0.027 |
+| proposition-canonical-dense - paragraph-original-dense | +0.038 ± 0.040 | +0.056 ± 0.040 | +0.066 ± 0.034 | +0.037 ± 0.045 | +0.048 ± 0.042 | +0.058 ± 0.034 | +0.037 ± 0.033 | +0.047 ± 0.028 |
 | proposition-original-hybrid - paragraph-original-hybrid | +0.017 ± 0.039 | +0.016 ± 0.035 | -0.002 ± 0.028 | +0.022 ± 0.043 | +0.020 ± 0.038 | +0.004 ± 0.029 | +0.011 ± 0.030 | +0.005 ± 0.024 |
 | paragraph-canonical-hybrid - paragraph-original-hybrid | +0.003 ± 0.026 | +0.006 ± 0.019 | -0.013 ± 0.018 | +0.009 ± 0.029 | +0.002 ± 0.020 | -0.011 ± 0.017 | +0.005 ± 0.018 | -0.002 ± 0.014 |
 | proposition-canonical-hybrid - proposition-original-hybrid | -0.004 ± 0.027 | -0.007 ± 0.022 | +0.004 ± 0.017 | -0.009 ± 0.029 | -0.013 ± 0.024 | -0.004 ± 0.017 | -0.006 ± 0.019 | -0.001 ± 0.015 |
 | proposition-canonical-hybrid - paragraph-canonical-hybrid | +0.009 ± 0.038 | +0.004 ± 0.036 | +0.014 ± 0.029 | +0.004 ± 0.043 | +0.006 ± 0.039 | +0.011 ± 0.029 | +0.001 ± 0.029 | +0.007 ± 0.024 |
+| proposition-canonical-hybrid - paragraph-original-hybrid | +0.013 ± 0.039 | +0.009 ± 0.037 | +0.002 ± 0.030 | +0.013 ± 0.044 | +0.007 ± 0.039 | +0.000 ± 0.030 | +0.006 ± 0.031 | +0.004 ± 0.026 |
