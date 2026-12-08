@@ -207,7 +207,7 @@ python scripts/run_qasper_proposition_retrieval.py \
   --out-dir results/qasper_canonicalized
 ```
 
-Both caches must fully cover the evaluation set. Use the dev split/sample while changing prompts or tuning, then reserve the test split for final comparison. This stage evaluates retrieval only; generating answers and adding the proposal's iterative retrieval loop remain future work.
+Both caches must fully cover the evaluation set. Use the dev split/sample while changing prompts or tuning, then reserve the test split for final comparison. This stage evaluates retrieval only. One-pass answer generation is implemented below; the proposal's iterative retrieval loop remains future work.
 
 ## FiQA Propositions
 
@@ -268,20 +268,39 @@ Use the same sample, prompt version, model, and top-k across compared retrieval 
 
 To use the authenticated Codex CLI instead of an API endpoint, set `--backend codex` and omit `--base-url`. `--max-questions 1` runs a resumable one-question smoke check; remove it for the full sample. For the four-way canonicalization comparison, run this script once per paired retrieval run (paragraph/proposition corpus × original/canonical query), keeping the sample, model, and top-k fixed.
 
+## Report-to-Code Guide
+
+Use this map to trace the report's system description and experiments to the project code and saved evidence.
+
+| Report component | Relevant project code | Experiments and evidence |
+|---|---|---|
+| Data, sampling, and evidence labels | `ragsys/qasper.py` (`load_split`, `Qasper`); `ragsys/fiqa.py` (`load_split`, `Fiqa`); `scripts/make_sample.py`; `scripts/make_fiqa_sample.py` | QASPER baseline and sample: [`results/qasper/summary.md`](results/qasper/summary.md). FiQA baseline: [`results/fiqa/summary.md`](results/fiqa/summary.md). Dataset adaptations: [`docs/fiqa-processing.md`](docs/fiqa-processing.md). |
+| Sparse, dense, and hybrid retrieval | `ragsys/retrievers.py` (`BM25`, `DenseRetriever`, `SentenceEncoder`, `HybridRRF`); `ragsys/text.py` (`tokenize`); `scripts/run_qasper_retrieval.py`; `scripts/run_fiqa_retrieval.py`. The reported setup uses BM25 `k1=1.2`, `b=0.75`; normalized `all-MiniLM-L6-v2` embeddings with exact FAISS inner-product search; and RRF `k=60` with component depth 100. | QASPER: [`results/qasper/summary.md`](results/qasper/summary.md) and [`results/qasper_full_test/summary.md`](results/qasper_full_test/summary.md). FiQA: [`results/fiqa/summary.md`](results/fiqa/summary.md). The QASPER dev RRF-constant sweep is in [`results/qasper_dev_rrf_sweep/summary.md`](results/qasper_dev_rrf_sweep/summary.md). |
+| Proposition generation and retrieval | `ragsys/propositions.py` (`generate_for_papers`, generator implementations, cache); `ragsys/proposition_retrieval.py` (`PropositionCorpus.from_paper`, `search_paragraphs`); `scripts/generate_propositions.py`; `scripts/generate_propositions_parallel.py`; `scripts/run_qasper_proposition_retrieval.py`; `scripts/run_fiqa_proposition_retrieval.py` | QASPER paragraph/proposition comparison: [`results/qasper_canonicalization_600/summary.md`](results/qasper_canonicalization_600/summary.md). FiQA comparison: [`results/fiqa_propositions/summary.md`](results/fiqa_propositions/summary.md). |
+| Query canonicalization | `ragsys/query_canonicalization.py` (`canonicalize_questions`, `load_canonical_questions`); `scripts/canonicalize_qasper_queries.py`; `scripts/canonicalize_fiqa_queries.py` | The paired original/canonicalized-query results are included in [`results/qasper_canonicalization_600/summary.md`](results/qasper_canonicalization_600/summary.md) and [`results/fiqa_propositions/summary.md`](results/fiqa_propositions/summary.md). |
+| Retrieval metrics and statistical summaries | `ragsys/metrics.py` (`question_metrics`, `mean_ci`); the QASPER and FiQA retrieval runners | Each linked retrieval summary reports the benchmark metrics and confidence intervals. The comparison summaries also report paired differences for the same questions. |
+| Answer generation and QA scoring | `scripts/run_qasper_answer_generation.py` (`_answer_prompt`, `_answer_metrics`, `main`) | Aggregate results for the four hybrid variants are in [`results/qasper_answers_600/`](results/qasper_answers_600/). The script records the source paper and retrieved paragraph IDs, but the checked-in answer results are summaries rather than per-question answer/evidence examples. Regenerate and retain the per-question outputs, then verify the cited passages, before using examples to claim answer-level provenance. FiQA has retrieval relevance labels, not reference answers, so this repository does not report FiQA QA accuracy. |
+
+### Project implementation and reused components
+
+The project-specific implementation is in `ragsys/` and `scripts/`: this includes BM25 scoring and reciprocal-rank fusion, text tokenization, benchmark adapters and evidence mapping, proposition/query caches and orchestration, evaluation metrics, and experiment runners. Dense retrieval uses the pretrained `sentence-transformers/all-MiniLM-L6-v2` model through Sentence Transformers and exact vector search through FAISS; NumPy supports vector and metric operations. QASPER and FiQA are external benchmark datasets. Proposition, canonical-query, and answer text is generated by the configured Codex CLI or OpenAI-compatible model endpoint, not by a model implemented in this repository.
+
+This is a project-level implementation/reuse distinction, not an individual-contributor attribution. Before submission, the team should verify who authored or modified each project file using its contribution records and add names if the report requires them. A dependency or dataset should be credited as reused input/tooling, not presented as code written by the team.
+
 ## Results
 
 | Folder | Contents |
 |---|---|
-| `results/qasper/` | Baseline retrieval (BM25, dense, hybrid) on the 600-question test sample |
-| `results/qasper_full_test/` | Baseline retrieval on all 1,451 test questions |
-| `results/qasper_dev_rrf_sweep/` | Dev-split sweep of the hybrid's RRF constant |
-| `results/qasper_canonicalization_600/` | QASPER four-way comparison: paragraphs or propositions, original or canonicalized questions |
-| `results/qasper_answers_600/` | Answer generation from the four hybrid runs of that comparison |
-| `results/fiqa/` | FiQA baseline retrieval on whole passages |
-| `results/fiqa_propositions/` | FiQA four-way comparison |
-| `results/fiqa_inspection/`, `results/qasper_inspection/` | Dataset length statistics |
-| `results/statement_rewrite/` | Side experiment: questions rewritten as statements, with its prompt and a comparison |
-| `results/legacy/` | Early one-paper smoke tests, kept for reference |
+| [`results/qasper/`](results/qasper/) | Baseline retrieval (BM25, dense, hybrid) on the 600-question test sample |
+| [`results/qasper_full_test/`](results/qasper_full_test/) | Baseline retrieval on all 1,451 test questions |
+| [`results/qasper_dev_rrf_sweep/`](results/qasper_dev_rrf_sweep/) | Dev-split sweep of the hybrid's RRF constant |
+| [`results/qasper_canonicalization_600/`](results/qasper_canonicalization_600/) | QASPER four-way comparison: paragraphs or propositions, original or canonicalized questions |
+| [`results/qasper_answers_600/`](results/qasper_answers_600/) | Aggregate answer-generation results from the four hybrid runs of that comparison |
+| [`results/fiqa/`](results/fiqa/) | FiQA baseline retrieval on whole passages |
+| [`results/fiqa_propositions/`](results/fiqa_propositions/) | FiQA four-way comparison |
+| [`results/fiqa_inspection/`](results/fiqa_inspection/), [`results/qasper_inspection/`](results/qasper_inspection/) | Dataset length statistics |
+| [`results/statement_rewrite/`](results/statement_rewrite/) | Side experiment: questions rewritten as statements, with its prompt and a comparison |
+| [`results/legacy/`](results/legacy/) | Early one-paper smoke tests, kept for reference |
 
 The four-way comparisons and the answers use GPT-6 Luna with prompt versions `propositions-v2` and `canonical-query-v2`.
 
