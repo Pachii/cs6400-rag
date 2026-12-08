@@ -1,0 +1,197 @@
+{
+  "retrieval_queries": 648,
+  "retrieval_conditions": 12,
+  "qa_queries": 20,
+  "qa_conditions": 4,
+  "answers": 80,
+  "checks": [
+    "sample coverage",
+    "retrieval ground truth and metrics",
+    "answer top-5 original-source IDs and text",
+    "qrel-reference IDs and text",
+    "exact supporting quotes",
+    "QA metric and summary recomputation"
+  ],
+  "files": {
+    "data/samples/fiqa_qa_20_seed42.json": {
+      "sha256": "c95182dabc24cbb26d0ab93f483e504dd5d71ffca1270db2f7540b383cbd52f2",
+      "bytes": 921
+    },
+    "data/samples/fiqa_test_648_seed42.json": {
+      "sha256": "d3e4643eebb64f7121d639fcba32d8363e2079730a22eb13499a0bc24bcf568d",
+      "bytes": 16932
+    },
+    "results/fiqa_experiment/retrieval/summary.json": {
+      "sha256": "3386efea04ecd93d6a5a4cee060f718c3b63c4c969bd06d7b64ec4b8d4aabdb0",
+      "bytes": 26976
+    },
+    "results/fiqa_experiment/retrieval/summary.md": {
+      "sha256": "c27a15c8527b9948f11552e5263e7e57d2cc4c40f489fe57bdb656586516a5f1",
+      "bytes": 5329
+    },
+    "results/fiqa_experiment/retrieval/paragraph-original-bm25.run.jsonl": {
+      "sha256": "4781136e2f30c7bd6c8fba74a11be78bde9b062492eefe29db529a127abd47fe",
+      "bytes": 3219437
+    },
+    "results/fiqa_experiment/retrieval/proposition-original-bm25.run.jsonl": {
+      "sha256": "13c09eb89879afdf3943d18c87cfe3844d1dacecb89a78079c0f4b00235297f7",
+      "bytes": 3217720
+    },
+    "results/fiqa_experiment/retrieval/paragraph-canonical-bm25.run.jsonl": {
+      "sha256": "76295cf40c8c44dff7154cbfaa215b34b5f9efccefb024ca280914b3f4b15ac2",
+      "bytes": 3238996
+    },
+    "results/fiqa_experiment/retrieval/proposition-canonical-bm25.run.jsonl": {
+      "sha256": "dde322e6d0f3f44b80fecf9ecc5dc43d1e76505a9aa7e2ba8eff5fbd4d94c1b4",
+      "bytes": 3236580
+    },
+    "results/fiqa_experiment/retrieval/paragraph-original-dense.run.jsonl": {
+      "sha256": "3b2099f03d30ad0c987d12eca3aea73428fae58181416487c57529dfc6bab4d8",
+      "bytes": 3167413
+    },
+    "results/fiqa_experiment/retrieval/proposition-original-dense.run.jsonl": {
+      "sha256": "19ba34ddd2199e6f5b28524bda278719115cf3bf655e751341de5341b8217b67",
+      "bytes": 3161524
+    },
+    "results/fiqa_experiment/retrieval/paragraph-canonical-dense.run.jsonl": {
+      "sha256": "67fb8601b2b5201efdddc41d2c45bb647e03a1086b5bca9be6787d1068e20ef6",
+      "bytes": 3183299
+    },
+    "results/fiqa_experiment/retrieval/proposition-canonical-dense.run.jsonl": {
+      "sha256": "2ecfb20d90d5021ffe3df1bb891bf32738ee6f62b9908a3d45ec7ccdf21eb26f",
+      "bytes": 3177942
+    },
+    "results/fiqa_experiment/retrieval/paragraph-original-hybrid.run.jsonl": {
+      "sha256": "ea4cc91f1da49ec345fe8940b8a106f47b7d851b138e66edc2346960fec36a23",
+      "bytes": 3166213
+    },
+    "results/fiqa_experiment/retrieval/proposition-original-hybrid.run.jsonl": {
+      "sha256": "6a1cce7c13b570fa30105fd376a366dba5640347f2da71c0b0b8fc9c35ccf82c",
+      "bytes": 3160938
+    },
+    "results/fiqa_experiment/retrieval/paragraph-canonical-hybrid.run.jsonl": {
+      "sha256": "a8200a8be7c3acd52b79eb4815fea28bddf576d672a83c045fe113ffcb43e0ea",
+      "bytes": 3181946
+    },
+    "results/fiqa_experiment/retrieval/proposition-canonical-hybrid.run.jsonl": {
+      "sha256": "2a181fe73ae2704c9409a1d8d6bb2dd8ea0e4a3a35d8d879313290d16f08849f",
+      "bytes": 3177088
+    },
+    "results/fiqa_qa/paragraph-original-hybrid/evaluated.answers.jsonl": {
+      "sha256": "f59d2dbc654592778b445f936bd48306c9c37dd52cbc23abc6a8e8e0b6f12891",
+      "bytes": 207576
+    },
+    "results/fiqa_qa/paragraph-original-hybrid/summary.json": {
+      "sha256": "181face935a341ea013773181f9acc6cd215c99a565f28bd91c7d686473326d7",
+      "bytes": 1763
+    },
+    "results/fiqa_qa/paragraph-original-hybrid/paragraph-original-hybrid.run.answers.jsonl": {
+      "sha256": "1db511b9b1bd2fa3262a113abeba7f7c765d76bb9b8a41c9a62e57441e9ec450",
+      "bytes": 111846
+    },
+    "results/fiqa_qa/paragraph-original-hybrid/paragraph-original-hybrid.run.summary.json": {
+      "sha256": "5096a10445afcad33cb9f4ff33e54c6a08fae3213809c550cfb534c728491a4c",
+      "bytes": 872
+    },
+    "results/fiqa_qa/proposition-original-hybrid/evaluated.answers.jsonl": {
+      "sha256": "bde2c296e248683441557af8e2a5755439d5d355fd443d08b85a3498dcea9f05",
+      "bytes": 242519
+    },
+    "results/fiqa_qa/proposition-original-hybrid/summary.json": {
+      "sha256": "295021c6af1e8922a9c821c03f2f75aa85c3495d3a54fc23ef180785c1d6eab0",
+      "bytes": 1770
+    },
+    "results/fiqa_qa/proposition-original-hybrid/proposition-original-hybrid.run.answers.jsonl": {
+      "sha256": "87ebd528d94506a5d4559dea7cc816131ad71528292705e5b13c5ec2c5b65158",
+      "bytes": 147868
+    },
+    "results/fiqa_qa/proposition-original-hybrid/proposition-original-hybrid.run.summary.json": {
+      "sha256": "bf1b70c774ef88980c8e83d80fa7bd7f36075501231d1e8fead00ff7376f0838",
+      "bytes": 882
+    },
+    "results/fiqa_qa/paragraph-canonical-hybrid/evaluated.answers.jsonl": {
+      "sha256": "27dd05652cd15ec0d87603c0437a972df20f6cb281df0abb14f0f356465ab514",
+      "bytes": 211515
+    },
+    "results/fiqa_qa/paragraph-canonical-hybrid/summary.json": {
+      "sha256": "43be152c268ede83aba1c3549fc60d8f58d784023319f0a31874254abc10b08b",
+      "bytes": 1768
+    },
+    "results/fiqa_qa/paragraph-canonical-hybrid/paragraph-canonical-hybrid.run.answers.jsonl": {
+      "sha256": "285fd931806298d44c2c084f92da773f75fc59633b7328b78edeca3b2267f3cb",
+      "bytes": 113760
+    },
+    "results/fiqa_qa/paragraph-canonical-hybrid/paragraph-canonical-hybrid.run.summary.json": {
+      "sha256": "b8fa3a2b22c7a72ef44124b7ddb18f5f63d6ba4778353534a1c0fdd821bd442b",
+      "bytes": 877
+    },
+    "results/fiqa_qa/proposition-canonical-hybrid/evaluated.answers.jsonl": {
+      "sha256": "d69dab1f0cee82b985902c6e1300653778cb5555b835c5763969474ab224a4e0",
+      "bytes": 258056
+    },
+    "results/fiqa_qa/proposition-canonical-hybrid/summary.json": {
+      "sha256": "6e023bc617570932b943681c6a54b4002e9b5b3f0e5bb598ccd1ff016d9c2f06",
+      "bytes": 1775
+    },
+    "results/fiqa_qa/proposition-canonical-hybrid/proposition-canonical-hybrid.run.answers.jsonl": {
+      "sha256": "9744a794254aca51734fff8ff477a9b5fd40db1c480d742d46e795b37b7c95e6",
+      "bytes": 161348
+    },
+    "results/fiqa_qa/proposition-canonical-hybrid/proposition-canonical-hybrid.run.summary.json": {
+      "sha256": "7c8e2b96a803c8433d69e93a2c70960e3336a6c63f8082c5e39ea3ff436dc204",
+      "bytes": 883
+    },
+    "results/fiqa_qa/summary.md": {
+      "sha256": "0a4136bdb5272947d404a63eab75ab455529c526ec0b549d447c894a422ee241",
+      "bytes": 6206
+    },
+    "results/fiqa_qa/summary.json": {
+      "sha256": "374ebbef3bb416074cfa6f052f9aab7f56624b3d1b01ac430f8dc917a83af034",
+      "bytes": 8180
+    },
+    "results/fiqa_qa/examples.md": {
+      "sha256": "2ce25b7e108bea03faa6c2f973f8a3a9a11fd5a91e8576bf1e817eb8c8a9575f",
+      "bytes": 9979
+    },
+    "results/fiqa_qa/environment.json": {
+      "sha256": "825ea44f6871d4fdde176cae4040371888022afbab3d7009e3113d91b4f16741",
+      "bytes": 680
+    },
+    "scripts/run_fiqa_answer_generation.py": {
+      "sha256": "ed7f4bbac72da4f339e66978a7e6a4fb430b7f08a84af6ed8573e5a4f447573f",
+      "bytes": 8600
+    },
+    "scripts/evaluate_fiqa_answers.py": {
+      "sha256": "411bce9cc91db342c724c714eb1258771cad6f459794c4f662c3be1ea41a283e",
+      "bytes": 8998
+    },
+    "scripts/run_fiqa_qa_experiment.py": {
+      "sha256": "7cc53f19b89de67dbac1ffb8c37949b163af5201033288da47c5c203bc40218a",
+      "bytes": 1981
+    },
+    "scripts/summarize_fiqa_qa.py": {
+      "sha256": "47f9da9f73285d362d6f3c4a87ea4a8f575341c340679dda801e5968e4639154",
+      "bytes": 16545
+    },
+    "ragsys/fiqa_evaluation.py": {
+      "sha256": "916f2adeb725d51a7163fc4d30eac55a918236c44e4c55e248da89f7ac580721",
+      "bytes": 8110
+    },
+    "scripts/run_qasper_answer_generation.py": {
+      "sha256": "4d493c5466f4e5abdabd53f318215d8449001dc2ba83fba9264d59d2ad793d2a",
+      "bytes": 15650
+    },
+    "ragsys/fiqa.py": {
+      "sha256": "215a7fd7423a43881604a7a0106f6a089ad9b31db90aea6fed056e3c1298fab9",
+      "bytes": 5961
+    },
+    "ragsys/metrics.py": {
+      "sha256": "111c7fcc9c82c727fc1d6f03739c7a44adfd3065ac87efcde73007cc8cb64ada",
+      "bytes": 2456
+    },
+    "ragsys/retrievers.py": {
+      "sha256": "c1573f713dd80eb0561cee9cca25509676d578c5ae0628d83437d4f6bb5a91f1",
+      "bytes": 5993
+    }
+  }
+}

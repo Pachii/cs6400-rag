@@ -1,0 +1,19 @@
+{
+  "split": "test",
+  "sample": "/Users/justinkim/Documents/GitHub/cs6400-rag/data/samples/fiqa_qa_20_seed42.json",
+  "retrieval_run": "/Users/justinkim/Documents/GitHub/cs6400-rag/results/fiqa_experiment/retrieval/paragraph-canonical-hybrid.run.jsonl",
+  "model": "gpt-6-luna",
+  "backend": "codex",
+  "prompt_version": "fiqa-grounded-answer-v1",
+  "top_k": 5,
+  "n_questions": 20,
+  "n_generated_this_run": 20,
+  "generation_seconds_this_run": 875.6131672069896,
+  "n_unanswerable": 6,
+  "wall_seconds_this_run": 233.69767225004034,
+  "workers": 4,
+  "generation_seconds_all_answers": 875.6131672069896,
+  "qa_metrics": null,
+  "qa_metrics_reason": "BEIR FiQA supplies qrels, not reference answers; EM/F1 are unavailable.",
+  "run_file": "/Users/justinkim/Documents/GitHub/cs6400-rag/results/fiqa_qa/paragraph-canonical-hybrid/paragraph-canonical-hybrid.run.answers.jsonl"
+}

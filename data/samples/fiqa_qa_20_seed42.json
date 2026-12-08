@@ -1,0 +1,69 @@
+{
+  "split": "test",
+  "n": 20,
+  "seed": 42,
+  "source_sample": "fiqa_test_648_seed42.json",
+  "selection": "uniform random without replacement from the fixed 648-query test sample; no selection by model outputs or relevance outcomes",
+  "questions": [
+    {
+      "qid": "2395"
+    },
+    {
+      "qid": "10645"
+    },
+    {
+      "qid": "4700"
+    },
+    {
+      "qid": "4265"
+    },
+    {
+      "qid": "3934"
+    },
+    {
+      "qid": "2676"
+    },
+    {
+      "qid": "2316"
+    },
+    {
+      "qid": "8475"
+    },
+    {
+      "qid": "2010"
+    },
+    {
+      "qid": "9245"
+    },
+    {
+      "qid": "6713"
+    },
+    {
+      "qid": "10809"
+    },
+    {
+      "qid": "10792"
+    },
+    {
+      "qid": "2108"
+    },
+    {
+      "qid": "3859"
+    },
+    {
+      "qid": "4102"
+    },
+    {
+      "qid": "7705"
+    },
+    {
+      "qid": "9391"
+    },
+    {
+      "qid": "10710"
+    },
+    {
+      "qid": "864"
+    }
+  ]
+}

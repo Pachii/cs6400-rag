@@ -1,0 +1,48 @@
+{
+  "sample": "/Users/justinkim/Documents/GitHub/cs6400-rag/data/samples/fiqa_qa_20_seed42.json",
+  "answers": "/Users/justinkim/Documents/GitHub/cs6400-rag/results/fiqa_qa/proposition-original-hybrid/proposition-original-hybrid.run.answers.jsonl",
+  "n_questions": 20,
+  "judge_model": "gpt-6-luna",
+  "judge_prompt_version": "fiqa-qrel-grounded-judge-v2",
+  "metric_type": "LLM-judged qrel-document-based proxy; not official reference-answer accuracy",
+  "n_assessable": 20,
+  "n_abstentions": 8,
+  "metrics": {
+    "QrelAnswerScore": {
+      "n": 20,
+      "mean": 0.45,
+      "ci95_half_width": 0.18675568053081093
+    },
+    "FullyCorrect": {
+      "n": 20,
+      "mean": 0.3,
+      "ci95_half_width": 0.2060577333508359
+    },
+    "Faithful": {
+      "n": 20,
+      "mean": 1.0,
+      "ci95_half_width": 0.0
+    },
+    "AnswersQuestion": {
+      "n": 20,
+      "mean": 0.55,
+      "ci95_half_width": 0.22370045761428856
+    },
+    "HasSupportingCitation": {
+      "n": 20,
+      "mean": 0.6,
+      "ci95_half_width": 0.22028498288401444
+    }
+  },
+  "n_judged_this_run": 0,
+  "evaluation_wall_seconds_this_run": 0.002145041013136506,
+  "evaluation_call_seconds_all_answers": 1356.5915507101454,
+  "generation_call_seconds_all_answers": 1143.3903302900144,
+  "run_file": "/Users/justinkim/Documents/GitHub/cs6400-rag/results/fiqa_qa/proposition-original-hybrid/evaluated.answers.jsonl",
+  "limitations": [
+    "Qrels mark document relevance, not answer correctness or completeness.",
+    "Generator and judge use the same model family; judgment bias and errors are possible.",
+    "Exact citation quotes and source IDs are checked mechanically; entailment is LLM-assessed.",
+    "The fixed 20-query subset is exploratory; intervals are normal approximations."
+  ]
+}

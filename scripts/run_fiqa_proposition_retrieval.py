@@ -113,6 +113,8 @@ def main() -> None:
     args = ap.parse_args()
     if not {1, 5, 10}.issubset(args.ks) or args.depth < max(args.ks) or args.proposition_depth < args.depth:
         ap.error("--ks must include 1, 5, 10; --depth must cover them; --proposition-depth must be at least --depth")
+    if any(k < 1 for k in args.ks) or (args.max_questions is not None and args.max_questions < 1):
+        ap.error("cutoffs and --max-questions must be positive")
     if bool(args.query_cache) != bool(args.query_model):
         ap.error("--query-cache and --query-model must be supplied together")
 
@@ -124,6 +126,8 @@ def main() -> None:
     questions = [q for q in questions if q.has_text_evidence]
     if args.max_questions is not None:
         questions = questions[: args.max_questions]
+    if not questions or len({q.qid for q in questions}) != len(questions):
+        raise ValueError("sample must contain unique evaluable questions")
     document_ids = data.document_ids
     position = {document_id: i for i, document_id in enumerate(document_ids)}
     safe_model = "".join(c if c.isalnum() or c in "._-" else "-" for c in args.model).strip("-") or "model"
@@ -152,18 +156,20 @@ def main() -> None:
     index_seconds: dict[str, dict[str, float]] = {}
     for corpus_name, texts in corpora.items():
         retrievers[corpus_name], index_seconds[corpus_name] = {}, {}
-        for method in ("bm25", "dense"):
+        components = ("bm25", "dense") if "hybrid" in args.methods else tuple(dict.fromkeys(args.methods))
+        for method in components:
             retriever = build_retriever(method, encoders)
             started = time.perf_counter()
             retriever.index(texts)
             index_seconds[corpus_name][method] = time.perf_counter() - started
             retrievers[corpus_name][method] = retriever
             print(f"  indexed {corpus_name} {method} in {index_seconds[corpus_name][method]:.0f} s", flush=True)
-        fusion_depth = args.depth if corpus_name == "paragraph" else args.proposition_depth
-        retrievers[corpus_name]["hybrid"] = HybridRRF(
-            [retrievers[corpus_name]["bm25"], retrievers[corpus_name]["dense"]], k_rrf=DEFAULT_RRF_K, depth=fusion_depth
-        )
-        index_seconds[corpus_name]["hybrid"] = index_seconds[corpus_name]["bm25"] + index_seconds[corpus_name]["dense"]
+        if "hybrid" in args.methods:
+            fusion_depth = args.depth if corpus_name == "paragraph" else args.proposition_depth
+            retrievers[corpus_name]["hybrid"] = HybridRRF(
+                [retrievers[corpus_name]["bm25"], retrievers[corpus_name]["dense"]], k_rrf=DEFAULT_RRF_K, depth=fusion_depth
+            )
+            index_seconds[corpus_name]["hybrid"] = index_seconds[corpus_name]["bm25"] + index_seconds[corpus_name]["dense"]
 
     output_dir = Path(args.out_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -171,9 +177,9 @@ def main() -> None:
     query_sets = {"original": {q.qid: q.question for q in questions}}
     if canonical:
         query_sets["canonical"] = canonical
-    encoder = encoders["minilm"]
-    document_lengths = encoder.num_tokens(data.texts)
-    proposition_lengths = encoder.num_tokens(proposition_texts)
+    encoder = encoders.get("minilm")
+    document_lengths = encoder.num_tokens(data.texts) if encoder else []
+    proposition_lengths = encoder.num_tokens(proposition_texts) if encoder else []
     summary = {
         "split": split,
         "sample": Path(args.sample).name,
@@ -193,7 +199,8 @@ def main() -> None:
         "proposition_depth": args.proposition_depth,
         "rrf_k": DEFAULT_RRF_K,
         "dense_truncation": {
-            "max_seq_length": encoder.max_seq_length,
+            "max_seq_length": encoder.max_seq_length if encoder else None,
+            "measured": encoder is not None,
             "documents_truncated": sum(n > encoder.max_seq_length for n in document_lengths),
             "documents_total": len(document_lengths),
             "propositions_truncated": sum(n > encoder.max_seq_length for n in proposition_lengths),

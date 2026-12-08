@@ -95,3 +95,44 @@ QASPER's answer Exact Match/token-F1 evaluation does not transfer directly.
 
 Sources: [official BEIR data and format](https://github.com/beir-cellar/beir) and
 [FiQA corpus schema](https://huggingface.co/datasets/BeIR/fiqa).
+
+## Implemented extensions after baseline integration
+
+The earlier “Interfaces prepared for later work” section describes the initial
+baseline milestone. Proposition generation, query canonicalization, and the
+four-way comparison are now implemented; see the README's FiQA sections.
+`scripts/run_fiqa_proposition_retrieval.py` builds only the component indexes
+required by `--methods`. A BM25-only run does not load MiniLM and marks dense
+truncation as unmeasured. It otherwise preserves the existing ranking algorithm,
+fixed proposition candidate depth, and evaluation settings.
+
+`scripts/run_fiqa_answer_generation.py` adapts QASPER's answer backends to original
+FiQA questions and retrieved original documents. It records supplied document
+IDs/text and generation timing, with resumable content-bound caching. It does not
+use relevance labels in the prompt. FiQA has no reference answers, so quantitative
+EM/F1 is explicitly unavailable. The existing QASPER answer prompt and defaults
+remain unchanged. Neither pipeline implements the proposal's iterative retrieval
+loop; introducing it consistently is separate work, rather than a FiQA-specific
+behavior change. Fixed top-k documents also do not guarantee equal token budgets.
+
+## FiQA answer assessment
+
+The completed FiQA QA experiment uses a fixed seed-42 uniform 20-query sample,
+shared across all four hybrid conditions, for 80 generated and assessed answers.
+The retrieval study remains the full 648-query test evaluation. Use
+`scripts/run_fiqa_qa_experiment.py` and `scripts/summarize_fiqa_qa.py` to reproduce
+the secondary QA study and package its evidence.
+
+FiQA has no reference-answer EM/F1 targets. Instead,
+`ragsys/fiqa_evaluation.py` judges answers against the qrel-relevant documents,
+separately assessing support from the actually retrieved context. These are
+explicitly labeled LLM-assessed proxies, with same-model bias and a small-sample
+limitation. Relevant gold documents never enter generation prompts. Exact
+supporting quotes and document IDs are mechanically validated against retrieved
+text, and full original source records are retained for every answer.
+
+The first judge rubric occasionally conflated reference disagreement with support
+in the retrieved context. Validation exposed this distinction; prompt version
+`fiqa-qrel-grounded-judge-v2` explicitly separates the two, and the final summaries
+require that same version for every condition. Earlier assessment records are
+retained in local caches for audit but are excluded from the final results.

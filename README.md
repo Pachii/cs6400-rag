@@ -308,3 +308,119 @@ The four-way comparisons and the answers use GPT-6 Luna with prompt versions `pr
 | `scripts/run_qasper_retrieval.py` | Runs baseline retrieval methods on the sample and writes run files and summaries |
 | `scripts/run_qasper_proposition_retrieval.py` | Compares original-paragraph and proposition retrieval on matching QASPER questions |
 | `scripts/run_qasper_answer_generation.py` | Generates grounded answers from a saved retrieval run and reports Exact Match and token F1 |
+
+## FiQA answer generation and report evidence
+
+FiQA uses the same answer prompt, backends, top-k original source context, and
+resumable generation flow as QASPER, with financial documents replacing paper
+paragraphs. Generate from each saved ranking you want to inspect:
+
+```bash
+python scripts/run_fiqa_answer_generation.py \
+  --retrieval-run results/fiqa_propositions/paragraph-original-hybrid.run.jsonl \
+  --backend codex --model gpt-6-luna --max-questions 1
+```
+
+Remove `--max-questions 1` to finish the sample. For API generation, pass
+`--backend api --base-url <endpoint>` and configure `LLM_API_KEY` as for QASPER.
+Use identical model and top-k settings across the four retrieval conditions.
+Outputs go to `results/fiqa_answers/`, with a separate summary per retrieval run.
+Each answer records the original question, ranked source document IDs and full
+supplied text, prompt/model metadata, and generation time. These are context
+provenance records, not model-selected or independently verified citations.
+Caches invalidate when the question, source text, backend, endpoint, model, or
+prompt version changes. Invalid or incomplete rankings fail before generation.
+
+BEIR FiQA has query-document relevance judgments but no reference answer strings.
+The answer summary explicitly leaves QA metrics unavailable; do not treat qrels
+or retrieved document text as reference answers for EM/F1. QASPER remains the
+benchmark for quantitative answer accuracy. An iterative retrieval loop remains
+unimplemented in both answer runners; neither runner claims agentic retrieval.
+
+Report-to-code mapping:
+
+| Report component | Team implementation and evidence |
+|---|---|
+| Corpus preparation | `ragsys/qasper.py::load_split`, `ragsys/fiqa.py::load_split`; inspection summaries under `results/*_inspection/` |
+| Canonicalization | `ragsys/propositions.py`, `ragsys/query_canonicalization.py`; generation and query CLI scripts and tracked caches |
+| Retrieval and fusion | `ragsys/retrievers.py::BM25`, `DenseRetriever`, `HybridRRF`; comparison runners and `results/qasper_canonicalization_600/summary.json`, `results/fiqa_propositions/summary.json` |
+| Evidence evaluation | `ragsys/metrics.py::question_metrics`; comparison summaries contain paired differences and timing, per-query runs contain rankings |
+| Answer generation | `scripts/run_qasper_answer_generation.py`, `scripts/run_fiqa_answer_generation.py`; answer JSONL files contain context provenance, QASPER summaries contain EM/F1 |
+| Validation | `tests/test_core.py`, `tests/test_fiqa.py`, `tests/test_fiqa_answers.py`; dataset inspection in `tests/test_fiqa_dataset.py` |
+
+BM25 scoring, reciprocal rank fusion, cache validation, parent mapping, and the
+evaluation orchestration are project code. Dense embeddings and exact vector
+search reuse sentence-transformers/MiniLM and FAISS; dataset loading reuses
+Hugging Face for QASPER and the official BEIR FiQA archive. LLM outputs are
+produced through configured model services or Codex CLI. This update includes
+substantial Codex assistance for the FiQA answer runner, regression tests, runner
+fixes, and documentation. Tests use mocked generation; a passing test does not
+verify generated answers or substitute for team review of outputs. Describe the
+team's actual review and any other AI assistance in the report's AI Usage Statement.
+
+## FiQA end-to-end QA and provenance
+
+The FiQA answer and evaluation experiment is separate from QASPER. It uses the
+four existing hybrid conditions and top-5 original documents. Retrieval covers
+all 648 test queries; secondary QA uses the same 20 questions in every condition,
+uniformly sampled without replacement with seed 42. The fixed sample is
+`data/samples/fiqa_qa_20_seed42.json` and is independent of model results.
+
+With the saved FiQA rankings in `results/fiqa_experiment/retrieval/`, run:
+
+```bash
+python scripts/run_fiqa_qa_experiment.py --workers 4
+python scripts/summarize_fiqa_qa.py
+```
+
+If the detailed rankings are missing, restore them using the existing caches:
+
+```bash
+python scripts/run_fiqa_proposition_retrieval.py --model gpt-6-luna \
+  --query-cache data/query_canonicalizations/fiqa_test.gpt-6-luna.jsonl \
+  --query-model gpt-6-luna --out-dir results/fiqa_experiment/retrieval
+```
+
+On this Mac, setting `OMP_NUM_THREADS=1` avoids a native-library crash during
+FiQA dense search. Public Hugging Face downloads can use
+`HF_HUB_DISABLE_IMPLICIT_TOKEN=1` if a saved token has expired. Once the model
+is cached, `HF_HUB_OFFLINE=1` avoids unnecessary network checks.
+
+FiQA's qrels mark relevant documents; they do not provide curated reference
+answer strings. EM and token F1 are therefore unavailable. The evaluator reports
+explicitly labeled LLM-judged proxies: correctness relative to relevant documents
+(0/1/2, normalized to 0/0.5/1), fully correct rate, faithfulness to retrieved
+context, whether the answer addresses the question, supporting-citation coverage,
+and abstention counts. Unassessable correctness cases have separate denominators. Explicit abstentions
+receive zero correctness credit on assessable questions; raw judge outputs are
+preserved for audit.
+Gold documents are available only to the evaluator, never the answer generator.
+The same-model judge and small QA sample limit what can be concluded; these
+scores must not be described as official FiQA answer accuracy.
+
+Every answer retains its question and retrieved document IDs/text. Evaluation
+adds exact supporting quotes from those retrieved documents and an assessment
+rationale. Unknown source IDs, reference-only citations, and quotes absent from
+the cited text fail validation. This validates provenance mechanically;
+logical entailment and correctness remain model assessments.
+
+| Component | Implementation |
+|---|---|
+| Answer generation and resumable caches | `scripts/run_fiqa_answer_generation.py::run` |
+| Judge prompt, structured response, exact citation validation | `ragsys/fiqa_evaluation.py::judge_prompt`, `generate_judgment`, `validate_judgment` |
+| Answer assessment and proxy metrics | `scripts/evaluate_fiqa_answers.py::evaluate` |
+| Four-condition execution | `scripts/run_fiqa_qa_experiment.py` |
+| Coverage, metric and provenance checks; report artifacts | `scripts/summarize_fiqa_qa.py` |
+| Regression tests | `tests/test_fiqa_answers.py`, `tests/test_fiqa_evaluation.py` |
+
+Outputs are in `results/fiqa_qa/`: `summary.md` and `summary.json` for tables,
+`examples.md` for answers with source quotes, per-condition summaries, and
+`evidence.zip` for the complete generated/assessed answer records and retrieval
+rankings. `manifest.json` records coverage and hashes. Raw model caches remain
+local under ignored `data/answers/`; completed calls are reused after interruption.
+Generation and evaluation call times include CLI/service overhead. CLI token
+counts are not a billing breakdown and do not support a dollar-cost estimate.
+
+These FiQA additions and their tests/documentation involved substantial Codex
+assistance. Review the saved answers, quotes, and assessments before using them
+in the report, and disclose that assistance in the report's AI Usage Statement.
